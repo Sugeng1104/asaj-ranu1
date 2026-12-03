@@ -626,6 +626,33 @@
         document.getElementById('containerKunciBiasa').classList.toggle('hidden', kompleks || jodoh);
         document.getElementById('soalKunci').required = !kompleks && !jodoh;
     }
+function bacaPasanganASAJ(q) {
+    const key = String(q.kunci_jawaban || '').toUpperCase().replace(/\s/g,'').split(/[,;]/).filter(Boolean);
+    const lama = key.length > 0 && key.every(v=>/^[1-4]-[A-D]$/.test(v));
+    const baru = key.length > 0 && key.every(v=>/^[A-D]-[1-4]$/.test(v));
+    if (!lama && !baru) throw Error('Kunci pasangan harus berbentuk 1-B,2-A atau A-2,B-1.');
+    const pairs = key.slice().sort();
+    const n = pairs.length;
+    const labelKiri = i=>lama?String(i+1):'ABCD'[i];
+    const labelKanan = i=>lama?'ABCD'[i]:String(i+1);
+    if(n<2 || n>4 || pairs.some((v,i)=>v.split('-')[0]!==labelKiri(i)) || new Set(pairs.map(v=>v.split('-')[1])).size!==n) throw Error('Kunci pasangan harus unik dan lengkap.');
+    function array(v) { try { const a=Array.isArray(v)?v:JSON.parse(v); return Array.isArray(a)?a.map(x=>String(x == null?'':x).trim()):null; } catch(e){return null;} }
+    let kiri=array(q.pilihan_a), kanan=array(q.pilihan_b);
+    const json=!!(kiri && kanan);
+    if(!json) {
+        if(!lama) throw Error('Format huruf-angka memerlukan dua array JSON.');
+        // Format lama: pernyataan bernomor di pertanyaan, pilihan A-D di kolom masing-masing.
+        const t=String(q.pertanyaan || '');
+        const matches=Array.from(t.matchAll(/(?:^|[\s;])([1-4])[.)]\s*/g));
+        kiri=matches.map((m,i)=>t.slice(m.index+m[0].length,i+1<matches.length?matches[i+1].index:t.length).replace(/[;\s]+$/,'').trim());
+        if(matches.length!==n || matches.some((m,i)=>Number(m[1])!==i+1)) kiri=[];
+        kanan='abcd'.split('').map(h=>String(q['pilihan_'+h] == null?'':q['pilihan_'+h]).trim());
+        while(kanan.length && !kanan[kanan.length-1]) kanan.pop();
+    }
+    if(kiri.length!==n || kanan.length<n || kanan.length>4 || kiri.concat(kanan).some(v=>!v) || pairs.some(v=>!kanan.some((_,i)=>labelKanan(i)===v.split('-')[1]))) throw Error('Pernyataan atau pilihan pasangan tidak lengkap.');
+    return {kiri,kanan,pairs,lama,json};
+}
+
     function validasiSoalBaru(soal) {
         const jenis = String(soal.jenis_soal || 'PILIHAN GANDA').trim().toUpperCase();
         soal.jenis_soal = jenis;
@@ -636,12 +663,9 @@
             soal.kunci_jawaban = kunci.join(',');
         }
         if (jenis === 'MENJODOHKAN') {
-            const kiri = JSON.parse(soal.pilihan_a), kanan = JSON.parse(soal.pilihan_b);
-            if (!Array.isArray(kiri) || !Array.isArray(kanan) || kiri.length < 2 || kiri.length > 4 || kiri.length !== kanan.length || [...kiri,...kanan].some(v=>typeof v !== 'string' || !v.trim())) throw Error('Menjodohkan memerlukan 2–4 pernyataan dan pilihan kanan dalam array JSON.');
-            const pasangan = String(soal.kunci_jawaban || '').toUpperCase().replace(/\s/g,'').split(',').sort();
-            if (pasangan.length !== kiri.length || pasangan.some((v,i)=>!new RegExp('^'+hurufSoal[i]+'-[1-'+kanan.length+']$').test(v)) || new Set(pasangan.map(v=>v.split('-')[1])).size !== kiri.length) throw Error('Kunci menjodohkan harus memasangkan setiap huruf dengan nomor berbeda, contoh A-2,B-1.');
-            soal.pilihan_a = JSON.stringify(kiri); soal.pilihan_b = JSON.stringify(kanan);
-            soal.pilihan_c = ''; soal.pilihan_d = ''; soal.kunci_jawaban = pasangan.join(',');
+            const p = bacaPasanganASAJ(soal);
+            soal.kunci_jawaban = p.pairs.join(',');
+            if(p.json) { soal.pilihan_a=JSON.stringify(p.kiri); soal.pilihan_b=JSON.stringify(p.kanan); soal.pilihan_c=''; soal.pilihan_d=''; }
         }
         return soal;
     }
@@ -792,10 +816,11 @@
                     
                     if (soal.jenis_soal === 'MENJODOHKAN') {
                         try {
-                            const kiri = JSON.parse(soal.pilihan_a), kanan = JSON.parse(soal.pilihan_b);
+                            const p = bacaPasanganASAJ(soal), {kiri,kanan}=p;
                             const aman = v => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-                            opsiHtml = `<div class="grid grid-cols-2 gap-2 mt-2 text-slate-300"><div><b>Pernyataan</b>${kiri.map((v,i)=>`<div>${hurufSoal[i]}. ${aman(v)}</div>`).join('')}</div><div><b>Pilihan</b>${kanan.map((v,i)=>`<div>${i+1}. ${aman(v)}</div>`).join('')}</div></div>`;
-                        } catch(e) { opsiHtml = '<div class="text-warning">Format pasangan tidak valid.</div>'; }
+                            opsiHtml = `<div class="grid grid-cols-2 gap-2 mt-2 text-slate-300"><div><b>Pernyataan</b>${kiri.map((v,i)=>`<div>${p.lama?i+1:hurufSoal[i]}. ${aman(v)}</div>`).join('')}</div><div><b>Pilihan</b>${kanan.map((v,i)=>`<div>${p.lama?hurufSoal[i]:i+1}. ${aman(v)}</div>`).join('')}</div></div>`;
+                        } catch(e) { const aman = v => String(v == null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+                            opsiHtml = '<div class="mt-1">'+ 'abcd'.split('').filter(h=>String(soal['pilihan_'+h]||'').trim()).map(h=>`<div>${h.toUpperCase()}. ${aman(soal['pilihan_'+h])}</div>`).join('')+'</div><div class="text-warning">'+aman(e.message)+'</div>'; }
                     }
                     let imageSection = "";
                     if(soal.gambar && soal.gambar.trim() !== "") {
