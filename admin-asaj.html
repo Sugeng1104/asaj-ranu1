@@ -195,7 +195,8 @@
                         <div class="mb-3 p-3 bg-slate-900 rounded-2xl border border-slate-700">
                             <label class="form-label text-warning fw-bold small"><i class="fa-solid fa-file-excel"></i> Upload Massal via Excel</label>
                             <input type="file" id="excelSoalInput" class="form-control form-control-sm mb-2" accept=".xlsx, .xls">
-                            <button type="button" class="btn btn-warning btn-sm w-100 fw-bold text-dark mb-2 border-0" onclick="bacaExcelSoal()">
+                            <button type="button" class="btn btn-outline-info btn-sm w-100 mb-2" onclick="unduhTemplateSoal()">Unduh Template 4 Jenis Soal</button>
+                             <button type="button" class="btn btn-warning btn-sm w-100 fw-bold text-dark mb-2 border-0" onclick="bacaExcelSoal()">
                                 <i class="fa-solid fa-eye"></i> Baca File Excel
                             </button>
                             <button type="button" id="btnSimpanSoalMassal" class="btn btn-success btn-sm w-100 fw-bold border-0" onclick="kirimSoalMassal()" disabled>
@@ -227,6 +228,8 @@
                                 <select id="soalJenis" class="form-select form-select-sm" onchange="aturFormPilihan()" required>
                                     <option value="PILIHAN GANDA">PILIHAN GANDA</option>
                                     <option value="ISIAN SINGKAT">ISIAN SINGKAT</option>
+                                    <option value="PILIHAN GANDA KOMPLEKS">PILIHAN GANDA KOMPLEKS</option>
+                                    <option value="MENJODOHKAN">MENJODOHKAN</option>
                                 </select>
                             </div>
                             <div class="mb-2">
@@ -605,18 +608,59 @@
         });
     }
 
+    const hurufSoal = ['A','B','C','D'];
+    document.getElementById('barisJodoh').innerHTML = hurufSoal.map((h,i) => `
+        <div class="border border-slate-600 rounded p-2 mb-2">
+          <label class="small">Pernyataan ${h}</label><input id="jodohKiri${i}" class="form-control form-control-sm mb-1">
+          <label class="small">Pilihan kanan ${i+1}</label><input id="jodohKanan${i}" class="form-control form-control-sm mb-1">
+          <label class="small">Pasangan benar untuk ${h}</label><select id="jodohKunci${i}" class="form-select form-select-sm">${hurufSoal.map((_,j)=>`<option value="${j+1}" ${i===j?'selected':''}>${j+1}</option>`).join('')}</select>
+        </div>`).join('');
     function aturFormPilihan() {
         const jenis = document.getElementById('soalJenis').value;
-        const container = document.getElementById('containerOpsiPG');
-        if(jenis === 'ISIAN SINGKAT') {
-            container.classList.add('hidden');
-        } else {
-            container.classList.remove('hidden');
+        const pg = jenis === 'PILIHAN GANDA' || jenis === 'PILIHAN GANDA KOMPLEKS';
+        const kompleks = jenis === 'PILIHAN GANDA KOMPLEKS';
+        const jodoh = jenis === 'MENJODOHKAN';
+        document.getElementById('containerOpsiPG').classList.toggle('hidden', !pg);
+        document.getElementById('containerJodoh').classList.toggle('hidden', !jodoh);
+        document.getElementById('containerKunciKompleks').classList.toggle('hidden', !kompleks);
+        document.getElementById('containerKunciBiasa').classList.toggle('hidden', kompleks || jodoh);
+        document.getElementById('soalKunci').required = !kompleks && !jodoh;
+    }
+    function validasiSoalBaru(soal) {
+        const jenis = String(soal.jenis_soal || 'PILIHAN GANDA').trim().toUpperCase();
+        soal.jenis_soal = jenis;
+        if (!['PILIHAN GANDA','ISIAN SINGKAT','PILIHAN GANDA KOMPLEKS','MENJODOHKAN'].includes(jenis)) throw Error('Jenis soal tidak dikenal');
+        if (jenis === 'PILIHAN GANDA KOMPLEKS') {
+            const kunci = [...new Set(String(soal.kunci_jawaban || '').toUpperCase().split(/[,;\s]+/).filter(Boolean))].sort();
+            if (kunci.length < 2 || kunci.some(h => !hurufSoal.includes(h) || !String(soal['pilihan_'+h.toLowerCase()] || '').trim())) throw Error('PG kompleks memerlukan minimal dua pilihan benar yang terisi (contoh A,C).');
+            soal.kunci_jawaban = kunci.join(',');
         }
+        if (jenis === 'MENJODOHKAN') {
+            const kiri = JSON.parse(soal.pilihan_a), kanan = JSON.parse(soal.pilihan_b);
+            if (!Array.isArray(kiri) || !Array.isArray(kanan) || kiri.length < 2 || kiri.length > 4 || kiri.length !== kanan.length || [...kiri,...kanan].some(v=>typeof v !== 'string' || !v.trim())) throw Error('Menjodohkan memerlukan 2–4 pernyataan dan pilihan kanan dalam array JSON.');
+            const pasangan = String(soal.kunci_jawaban || '').toUpperCase().replace(/\s/g,'').split(',').sort();
+            if (pasangan.length !== kiri.length || pasangan.some((v,i)=>!new RegExp('^'+hurufSoal[i]+'-[1-'+kanan.length+']$').test(v)) || new Set(pasangan.map(v=>v.split('-')[1])).size !== kiri.length) throw Error('Kunci menjodohkan harus memasangkan setiap huruf dengan nomor berbeda, contoh A-2,B-1.');
+            soal.pilihan_a = JSON.stringify(kiri); soal.pilihan_b = JSON.stringify(kanan);
+            soal.pilihan_c = ''; soal.pilihan_d = ''; soal.kunci_jawaban = pasangan.join(',');
+        }
+        return soal;
+    }
+    function unduhTemplateSoal() {
+        const rows = [
+            ['MATEMATIKA','PILIHAN GANDA','2 + 2 = ...','3','4','5','6','B',1,'',1],
+            ['MATEMATIKA','ISIAN SINGKAT','3 + 4 = ...','','','','','7',1,'',2],
+            ['MATEMATIKA','PILIHAN GANDA KOMPLEKS','Pilih bilangan genap','2','3','4','5','A,C',1,'',3],
+            ['MATEMATIKA','MENJODOHKAN','Pasangkan operasi dengan hasil','["2+3","4+4"]','["8","5"]','','','A-2,B-1',1,'',4]
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['mata_pelajaran','jenis_soal','pertanyaan','pilihan_a','pilihan_b','pilihan_c','pilihan_d','kunci_jawaban','bobot_nilai','gambar','nomor_soal'],...rows]),'Bank Soal');
+        XLSX.writeFile(wb,'Template_Bank_Soal_ASAJ.xlsx');
     }
 
     let dataSoalMassalTerbaca = [];
     function bacaExcelSoal() {
+        dataSoalMassalTerbaca = [];
+        document.getElementById('btnSimpanSoalMassal').disabled = true;
         const fileInput = document.getElementById('excelSoalInput');
         if(!fileInput.files || fileInput.files.length === 0) return alert("Pilih file excel!");
         
@@ -632,7 +676,7 @@
                     return alert("Format salah! Wajib memiliki kolom 'mata_pelajaran' dan 'pertanyaan'.");
                 }
                 
-                dataSoalMassalTerbaca = sheetJson;
+                dataSoalMassalTerbaca = sheetJson.map((soal,i)=>{try { return validasiSoalBaru(soal); } catch(e) { throw Error(`Baris ${i+2}: ${e.message}`); }});
                 document.getElementById('btnSimpanSoalMassal').disabled = false;
                 alert(`Terdeteksi ${sheetJson.length} butir soal siap impor.`);
             } catch(err) {
@@ -657,6 +701,8 @@
         .then(res => res.json())
         .then(res => {
             alert(res.message);
+            if(res.status !== 'success') return;
+            dataSoalMassalTerbaca = [];
             document.getElementById('excelSoalInput').value = "";
             document.getElementById('btnSimpanSoalMassal').disabled = true;
             muatBankSoal();
@@ -687,6 +733,29 @@
             }
         };
 
+        try {
+            const soal = payload.data_soal;
+            if (soal.jenis_soal === 'PILIHAN GANDA KOMPLEKS') {
+                soal.kunci_jawaban = [...document.querySelectorAll('.kunciKompleks:checked')].map(el=>el.value).join(',');
+            } else if (soal.jenis_soal === 'MENJODOHKAN') {
+                const kiri = [], kanan = [], kunci = [];
+                let kosong = false;
+                hurufSoal.forEach((h,i)=>{
+                    const l = document.getElementById('jodohKiri'+i).value.trim(), r = document.getElementById('jodohKanan'+i).value.trim();
+                    if (!l && !r) { kosong = true; return; }
+                    if (!l || !r || kosong) throw Error('Isi kedua kolom secara berurutan tanpa baris kosong di tengah.');
+                    kiri.push(l); kanan.push(r); kunci.push(h+'-'+document.getElementById('jodohKunci'+i).value);
+                });
+                soal.pilihan_a = JSON.stringify(kiri); soal.pilihan_b = JSON.stringify(kanan); soal.kunci_jawaban = kunci.join(',');
+            } else if (soal.jenis_soal === 'ISIAN SINGKAT') {
+                hurufSoal.forEach(h=>soal['pilihan_'+h.toLowerCase()]='');
+            }
+            validasiSoalBaru(soal);
+        } catch(err) {
+            document.getElementById('loader-halaman').classList.add('hidden');
+            return alert(err.message);
+        }
+
         fetch(API_URL, {
             method: 'POST',
             body: JSON.stringify(payload)
@@ -694,6 +763,7 @@
         .then(res => res.json())
         .then(res => {
             alert(res.message);
+            if(res.status !== 'success') return;
             document.getElementById('formSoalTunggal').reset();
             aturFormPilihan();
             muatBankSoal();
@@ -714,12 +784,19 @@
                 tbody.innerHTML = "";
                 res.data.forEach(soal => {
                     let opsiHtml = "";
-                    if(soal.jenis_soal === 'PILIHAN GANDA') {
+                    if(['PILIHAN GANDA','PILIHAN GANDA KOMPLEKS'].includes(soal.jenis_soal)) {
                         opsiHtml = `<div class="mt-1 text-slate-400">
                             A. ${soal.pilihan_a}<br>B. ${soal.pilihan_b}<br>C. ${soal.pilihan_c}<br>D. ${soal.pilihan_d}
                         </div>`;
                     }
                     
+                    if (soal.jenis_soal === 'MENJODOHKAN') {
+                        try {
+                            const kiri = JSON.parse(soal.pilihan_a), kanan = JSON.parse(soal.pilihan_b);
+                            const aman = v => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+                            opsiHtml = `<div class="grid grid-cols-2 gap-2 mt-2 text-slate-300"><div><b>Pernyataan</b>${kiri.map((v,i)=>`<div>${hurufSoal[i]}. ${aman(v)}</div>`).join('')}</div><div><b>Pilihan</b>${kanan.map((v,i)=>`<div>${i+1}. ${aman(v)}</div>`).join('')}</div></div>`;
+                        } catch(e) { opsiHtml = '<div class="text-warning">Format pasangan tidak valid.</div>'; }
+                    }
                     let imageSection = "";
                     if(soal.gambar && soal.gambar.trim() !== "") {
                         let linkGambarReal = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/main/assets/img/${soal.gambar}`;
