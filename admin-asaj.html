@@ -639,6 +639,7 @@ function bacaPasanganASAJ(q) {
     function array(v) { try { const a=Array.isArray(v)?v:JSON.parse(v); return Array.isArray(a)?a.map(x=>String(x == null?'':x).trim()):null; } catch(e){return null;} }
     let kiri=array(q.pilihan_a), kanan=array(q.pilihan_b);
     const json=!!(kiri && kanan);
+    let berbasisGambar=false;
     if(!json) {
         if(!lama) throw Error('Format huruf-angka memerlukan dua array JSON.');
         // Format lama: pernyataan bernomor di pertanyaan, pilihan A-D di kolom masing-masing.
@@ -646,11 +647,16 @@ function bacaPasanganASAJ(q) {
         const matches=Array.from(t.matchAll(/(?:^|[\s;])([1-4])[.)]\s*/g));
         kiri=matches.map((m,i)=>t.slice(m.index+m[0].length,i+1<matches.length?matches[i+1].index:t.length).replace(/[;\s]+$/,'').trim());
         if(matches.length!==n || matches.some((m,i)=>Number(m[1])!==i+1)) kiri=[];
+        // Pernyataan dapat berupa objek bernomor pada gambar, termasuk sebelum gambar diunggah.
+        if (!kiri.length && /\b(?:gambar|ilustrasi|foto|diagram)\b/i.test(t)) {
+            berbasisGambar=true;
+            kiri=Array.from({length:n},(_,i)=>'Objek pada gambar');
+        }
         kanan='abcd'.split('').map(h=>String(q['pilihan_'+h] == null?'':q['pilihan_'+h]).trim());
         while(kanan.length && !kanan[kanan.length-1]) kanan.pop();
     }
     if(kiri.length!==n || kanan.length<n || kanan.length>4 || kiri.concat(kanan).some(v=>!v) || pairs.some(v=>!kanan.some((_,i)=>labelKanan(i)===v.split('-')[1]))) throw Error('Pernyataan atau pilihan pasangan tidak lengkap.');
-    return {kiri,kanan,pairs,lama,json};
+    return {kiri,kanan,pairs,lama,json,berbasisGambar};
 }
 
     function validasiSoalBaru(soal) {
@@ -818,7 +824,7 @@ function bacaPasanganASAJ(q) {
                         try {
                             const p = bacaPasanganASAJ(soal), {kiri,kanan}=p;
                             const aman = v => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-                            opsiHtml = `<div class="grid grid-cols-2 gap-2 mt-2 text-slate-300"><div><b>Pernyataan</b>${kiri.map((v,i)=>`<div>${p.lama?i+1:hurufSoal[i]}. ${aman(v)}</div>`).join('')}</div><div><b>Pilihan</b>${kanan.map((v,i)=>`<div>${p.lama?hurufSoal[i]:i+1}. ${aman(v)}</div>`).join('')}</div></div>`;
+                            opsiHtml = `<div class="grid grid-cols-2 gap-2 mt-2 text-slate-300"><div><b>Pernyataan</b>${kiri.map((v,i)=>`<div>${p.lama?i+1:hurufSoal[i]}. ${aman(v)}</div>`).join('')}</div><div><b>Pilihan</b>${kanan.map((v,i)=>`<div>${p.lama?hurufSoal[i]:i+1}. ${aman(v)}</div>`).join('')}</div></div>${p.berbasisGambar && !String(soal.gambar || '').trim() ? '<div class="text-warning mt-1">Gambar soal belum diunggah.</div>' : ''}`;
                         } catch(e) { const aman = v => String(v == null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
                             opsiHtml = '<div class="mt-1">'+ 'abcd'.split('').filter(h=>String(soal['pilihan_'+h]||'').trim()).map(h=>`<div>${h.toUpperCase()}. ${aman(soal['pilihan_'+h])}</div>`).join('')+'</div><div class="text-warning">'+aman(e.message)+'</div>'; }
                     }
