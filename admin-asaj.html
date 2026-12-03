@@ -628,7 +628,7 @@
     async function kumpulJodoh(unggah=false){const kiri=[],kanan=[],keys=[],files=[];for(let i=0;i<elJ('barisJodoh').children.length;i++){for(const [s,list] of [['Kiri',kiri],['Kanan',kanan]]){const f=elJ('file'+s+i).files[0], teks=elJ('jodoh'+s+i).value.trim();if(!teks&&!f)throw Error('Isi teks atau gambar pada '+s+' '+(i+1));let item={teks,gambar:''};if(f){if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>2*1024*1024)throw Error('Gambar harus PNG/JPEG/WebP maksimal 2 MB');const data=await bacaFileJ(f);item.gambar=unggah?'pair-'+crypto.randomUUID()+'.'+({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[f.type]):data;if(unggah)files.push({nama:item.gambar,content:data.split(',')[1]});}list.push(item);}keys.push((i+1)+'-'+elJ('jodohKunci'+i).value);}
     if(new Set(keys.map(k=>k.split('-')[1])).size!==keys.length)throw Error('Setiap pilihan hanya boleh dipasangkan sekali.');return {kiri,kanan,keys,files};}
     function renderItemJ(v){if(typeof v==='string')return escJ(v);const src=v.gambar?(v.gambar.startsWith('data:image/')?v.gambar:`https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/main/assets/img/${encodeURIComponent(v.gambar)}`):'';return (src?`<img src="${escJ(src)}" style="max-width:100%;max-height:110px;object-fit:contain" alt="Gambar pasangan">`:'')+escJ(v.teks);}
-    function renderPasanganJ(p){return `<div class="grid grid-cols-2 gap-3 mt-2">${[p.kiri,p.kanan].map((list,j)=>`<div><b>${j?'Pilihan':'Pernyataan'}</b>${list.map((v,i)=>`<div class="border-bottom py-2">${j?(p.lama?String.fromCharCode(65+i):i+1):(p.lama?i+1:String.fromCharCode(65+i))}. ${renderItemJ(v)}</div>`).join('')}</div>`).join('')}</div>`;}
+    function renderPasanganJ(p,soal=null,mapel=null){return `<div class="grid grid-cols-2 gap-3 mt-2">${[p.kiri,p.kanan].map((list,j)=>`<div><b>${j?'Pilihan':'Pernyataan'}</b>${list.map((v,i)=>`<div class="border-bottom py-2">${j?(p.lama?String.fromCharCode(65+i):i+1):(p.lama?i+1:String.fromCharCode(65+i))}. ${renderItemJ(v)}${soal?`<button type="button" class="btn btn-outline-info btn-sm d-block mt-2" data-id="${escJ(soal.id_soal)}" data-mapel="${escJ(mapel)}" data-side="${j?'kanan':'kiri'}" data-index="${i}" onclick="pemicuKlikUploadGambar(this.dataset.id,this.dataset.mapel,this.dataset.side,Number(this.dataset.index))">${v&&v.gambar?'Ganti':'Unggah'} gambar ${j?'pilihan':'objek'} ${j?(p.lama?String.fromCharCode(65+i):i+1):(p.lama?i+1:String.fromCharCode(65+i))}</button>`:''}</div>`).join('')}</div>`).join('')}</div>`;}
     async function previewPasangan(){try{const p=await kumpulJodoh();elJ('previewJodoh').innerHTML=renderPasanganJ({...p,lama:true});}catch(e){alert(e.message);}}
     function aturFormPilihan() {
         const jenis = document.getElementById('soalJenis').value;
@@ -644,11 +644,13 @@
 function bacaPasanganASAJ(q) {
     let a,b;try{a=JSON.parse(q.pilihan_a);b=JSON.parse(q.pilihan_b);}catch(e){}
     if(Array.isArray(a)&&Array.isArray(b)&&(a.concat(b).some(v=>v&&typeof v==='object'))){
-      const n=a.length;if(n<2||n>12||b.length!==n)throw Error('Jumlah pasangan harus 2–12 dan seimbang.');
+      const n=a.length;if(n<2||n>12||b.length<n||b.length>12)throw Error('Jumlah pasangan harus 2–12 dan seimbang.');
       const clean=v=>{if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Format item pasangan tidak valid.');const teks=String(v.teks||'').trim(),gambar=String(v.gambar||'').trim();if(!teks&&!gambar)throw Error('Item kosong.');if(gambar&&!/^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp)$/i.test(gambar))throw Error('Nama gambar pasangan tidak valid.');return {teks,gambar};};
-      const pairs=String(q.kunci_jawaban||'').toUpperCase().replace(/\s/g,'').split(/[,;]/).sort((x,y)=>parseInt(x)-parseInt(y));
-      if(pairs.length!==n||pairs.some((v,i)=>!new RegExp('^'+(i+1)+'-[A-'+String.fromCharCode(64+n)+']$').test(v))||new Set(pairs.map(v=>v.split('-')[1])).size!==n)throw Error('Kunci pasangan tidak lengkap atau duplikat.');
-      return {kiri:a.map(clean),kanan:b.map(clean),pairs,lama:true,json:true,berbasisGambar:false};
+      const pairs=String(q.kunci_jawaban||'').toUpperCase().replace(/\s/g,'').split(/[,;]/);
+      const angka=pairs.every(v=>/^\d+-[A-L]$/.test(v));
+      pairs.sort((x,y)=>angka?parseInt(x)-parseInt(y):x.localeCompare(y));
+      if(pairs.length!==n||pairs.some((v,i)=>!(angka?new RegExp('^'+(i+1)+'-[A-'+String.fromCharCode(64+b.length)+']$'):new RegExp('^'+String.fromCharCode(65+i)+'-([1-9]|1[0-2])$')).test(v)||(!angka&&Number(v.split('-')[1])>b.length))||new Set(pairs.map(v=>v.split('-')[1])).size!==n)throw Error('Kunci pasangan tidak lengkap atau duplikat.');
+      return {kiri:a.map(clean),kanan:b.map(clean),pairs,lama:angka,json:true,berbasisGambar:false};
     }
 
     const key = String(q.kunci_jawaban || '').toUpperCase().replace(/\s/g,'').split(/[,;]/).filter(Boolean);
@@ -841,7 +843,7 @@ function bacaPasanganASAJ(q) {
                         try {
                             const p = bacaPasanganASAJ(soal), {kiri,kanan}=p;
                             const aman = v => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-                            opsiHtml = renderPasanganJ(p)+(p.berbasisGambar&&!soal.gambar?'<div class="text-warning">Gambar soal belum diunggah.</div>':'');
+                            opsiHtml = renderPasanganJ(p,soal,mapel)+(p.berbasisGambar&&!soal.gambar?'<div class="text-warning">Gambar soal belum diunggah.</div>':'');
                         } catch(e) { const aman = v => String(v == null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
                             opsiHtml = '<div class="mt-1">'+ 'abcd'.split('').filter(h=>String(soal['pilihan_'+h]||'').trim()).map(h=>`<div>${h.toUpperCase()}. ${aman(soal['pilihan_'+h])}</div>`).join('')+'</div><div class="text-warning">'+aman(e.message)+'</div>'; }
                     }
@@ -876,16 +878,18 @@ function bacaPasanganASAJ(q) {
         });
     }
 
-    function pemicuKlikUploadGambar(idSoal, mapel) {
-        targetUploadGambar = { idSoal: idSoal, sheetName: mapel };
+    function pemicuKlikUploadGambar(idSoal, mapel, side=null, index=null) {
+        targetUploadGambar = { idSoal: idSoal, sheetName: mapel, side, index };
         document.getElementById('inputFileGambarDinamis').click();
     }
 
     function prosesUnggahGambarDinamis(el) {
         if(!el.files || el.files.length === 0) return;
         const file = el.files[0];
+        const target = {...targetUploadGambar};
+        if(target.side && (!/^(image\/(png|jpeg|webp))$/.test(file.type)||file.size>2097152)){el.value="";return alert("Gambar objek harus PNG/JPEG/WebP maksimal 2 MB.");}
         
-        const namaGambarBaru = `img-${targetUploadGambar.idSoal}-${new Date().getTime()}.${file.name.split('.').pop()}`;
+        const namaGambarBaru = `img-${target.idSoal}-${new Date().getTime()}.${file.name.split('.').pop()}`;
         document.getElementById('loader-halaman').classList.remove('hidden');
         
         const reader = new FileReader();
@@ -895,11 +899,12 @@ function bacaPasanganASAJ(q) {
             fetch(API_URL, {
                 method: 'POST',
                 body: JSON.stringify({
-                    action: 'proxyUploadGithub',
+                    action: target.side ? 'uploadGambarObjekASAJ' : 'proxyUploadGithub',
+                    side: target.side, index: target.index, id_kelas: kelasAktifGlobal.id,
                     path: `assets/img/${namaGambarBaru}`,
                     content: rawBase64,
-                    id_soal: targetUploadGambar.idSoal,
-                    mata_pelajaran: targetUploadGambar.sheetName,
+                    id_soal: target.idSoal,
+                    mata_pelajaran: target.sheetName,
                     nama_gambar: namaGambarBaru
                 })
             })
