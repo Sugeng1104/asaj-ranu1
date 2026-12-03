@@ -22,7 +22,7 @@
             aspect-ratio: 1 / 1;
             object-fit: cover;
         }
-    </style>
+     .match-board{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(40px,12%) minmax(0,1fr);gap:8px}.match-col{display:flex;flex-direction:column;gap:12px}.match-item{position:relative;z-index:1;display:flex;align-items:center;gap:6px;border:2px solid #cbd5e1;border-radius:12px;padding:10px;background:white;min-height:65px;width:100%;text-align:left;overflow-wrap:anywhere}.match-item img{max-width:100%;max-height:130px;object-fit:contain}.match-item.active{border-color:#2563eb;background:#eff6ff}.match-item.linked{border-color:#60a5fa}.match-dot{flex:none;width:12px;height:12px;border-radius:50%;background:#64748b}.match-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}.match-content{min-width:0;flex:1} @media(max-width:480px){.match-item{padding:5px;font-size:12px}.match-board{gap:3px}} </style>
 </head>
 <body class="bg-[#f8fafc] min-h-screen flex flex-col">
 
@@ -43,7 +43,7 @@
                         <option value="PANCASILA">PANCASILA</option>
                         <option value="BAHASA INDONESIA">BAHASA INDONESIA</option>
                         <option value="MATEMATIKA">MATEMATIKA</option>
-                        <option value="IPAS">IPAS</option>
+                        <option value="AGAMA">AGAMA</option><option value="IPAS">IPAS</option>
                         <option value="BAHASA INGGRIS">BAHASA INGGRIS</option>
                     </select>
                 </div>
@@ -143,9 +143,9 @@
                             </button>
                         </div>
 
-                        <div class="hidden space-y-2 bg-slate-50 p-5 rounded-2xl border border-slate-200" id="wrapper-opsi-isian">
+                        <div id="wrapper-match" class="hidden"></div><p id="jenis-petunjuk" class="text-sm text-blue-700 mb-3" aria-live="polite"></p><div class="hidden space-y-2 bg-slate-50 p-5 rounded-2xl border border-slate-200" id="wrapper-opsi-isian">
                             <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Ketikkan Jawaban Singkat Ananda di Sini:</label>
-                            <input type="text" id="input-isian-siswa" onchange="pilihJawabanIsian(this.value)" autocomplete="off" class="w-full px-5 py-4 bg-white border-2 border-slate-200 rounded-xl font-bold text-lg text-slate-800 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all uppercase" placeholder="Tulis jawaban di sini...">
+                            <input type="text" id="input-isian-siswa" oninput="pilihJawabanIsian(this.value)" autocomplete="off" class="w-full px-5 py-4 bg-white border-2 border-slate-200 rounded-xl font-bold text-lg text-slate-800 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all uppercase" placeholder="Tulis jawaban di sini...">
                         </div>
                     </div>
                 </div>
@@ -370,8 +370,8 @@
             intervalTimer = setInterval(() => {
                 if (sisaWaktuDetik <= 0) {
                     clearInterval(intervalTimer);
-                    alert("Waktu habis! Jawaban Anda otomatis tersimpan.");
-                    kirimKeSpreadsheetOtomatis("SELESAI");
+                    alert("Waktu habis! Jawaban akan dikirim.");
+                    finalisasi();
                     return;
                 }
                 sisaWaktuDetik--;
@@ -452,7 +452,7 @@
             const el = elemen || document.getElementById(`btn-no-${idx}`);
             if (!el) return;
 
-            const adaJawaban = mapJawabanSiswa[idx] !== undefined && mapJawabanSiswa[idx].toString().trim() !== "";
+            const adaJawaban = jawabanLengkap(idx);
 
             if (idx === indexSoalAktif) {
                 el.className = "py-3 text-sm font-black rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-600 text-center cursor-pointer shadow-inner";
@@ -464,6 +464,7 @@
         }
 
         function tampilkanSoalSpesifik(idx) {
+            if (!dataSoalUjian[idx]) return;
             const indexLama = indexSoalAktif;
             indexSoalAktif = idx;
 
@@ -491,7 +492,11 @@
             const areaIsian = document.getElementById("wrapper-opsi-isian");
             const inputIsian = document.getElementById("input-isian-siswa");
 
-            if (itemSoal.jenis_soal === "ISIAN SINGKAT" || itemSoal.jenis_soal === "ISIAN") {
+            document.getElementById('wrapper-match').classList.add('hidden');
+            document.getElementById('jenis-petunjuk').textContent = '';
+            if (itemSoal.jenis_soal === 'MENJODOHKAN') {
+                areaPg.classList.add('hidden'); areaIsian.classList.add('hidden'); renderMatch(itemSoal,idx);
+            } else if (itemSoal.jenis_soal === "ISIAN SINGKAT" || itemSoal.jenis_soal === "ISIAN") {
                 areaPg.classList.add("hidden");
                 areaIsian.classList.remove("hidden");
                 inputIsian.value = mapJawabanSiswa[idx] || "";
@@ -504,10 +509,14 @@
                 document.getElementById("text-opsi-C").innerText = itemSoal.pilihan_c;
                 document.getElementById("text-opsi-D").innerText = itemSoal.pilihan_d;
 
-                const jawabanTerpilih = mapJawabanSiswa[idx];
+                const kompleks = itemSoal.jenis_soal === 'PILIHAN GANDA KOMPLEKS';
+                document.getElementById('jenis-petunjuk').textContent = kompleks ? 'Pilih semua jawaban yang benar. Boleh lebih dari satu.' : 'Pilih satu jawaban yang benar.';
+                const jawabanTerpilih = kompleks ? pecahPG(mapJawabanSiswa[idx]) : [mapJawabanSiswa[idx]];
                 ['A', 'B', 'C', 'D'].forEach(opsi => {
                     const btnOpsi = document.getElementById(`opsi-${opsi}`);
-                    if (opsi === jawabanTerpilih) {
+                    btnOpsi.style.display = String(itemSoal["pilihan_"+opsi.toLowerCase()]).trim() ? "" : "none";
+                    btnOpsi.setAttribute("aria-pressed",String(jawabanTerpilih.includes(opsi)));
+                    if (jawabanTerpilih.includes(opsi)) {
                         btnOpsi.className = "w-full text-left px-5 py-4 border-2 border-blue-500 bg-blue-50/50 rounded-2xl font-bold transition-all flex items-center gap-4 cursor-pointer";
                     } else {
                         btnOpsi.className = "w-full text-left px-5 py-4 border-2 border-slate-100 hover:border-slate-200 bg-white rounded-2xl font-medium transition-all flex items-center gap-4 cursor-pointer";
@@ -520,17 +529,21 @@
         }
 
         function pilihJawabanSiswa(opsiPilihan) {
-            mapJawabanSiswa[indexSoalAktif] = opsiPilihan;
+            if (sedangFinal) return;
+            if(dataSoalUjian[indexSoalAktif].jenis_soal==='PILIHAN GANDA KOMPLEKS') {
+                const a=new Set(pecahPG(mapJawabanSiswa[indexSoalAktif])); if(a.has(opsiPilihan))a.delete(opsiPilihan);else a.add(opsiPilihan);mapJawabanSiswa[indexSoalAktif]=Array.from(a).sort().join(',');
+            } else mapJawabanSiswa[indexSoalAktif] = opsiPilihan;
             localStorage.setItem("asaj_answers_kls4", JSON.stringify(mapJawabanSiswa));
             tampilkanSoalSpesifik(indexSoalAktif);
-            kirimKeSpreadsheetOtomatis("BELUM SELESAI");
+            jadwalkanSync();
         }
 
         function pilihJawabanIsian(nilaiTeks) {
+            if(sedangFinal)return;
             mapJawabanSiswa[indexSoalAktif] = nilaiTeks.trim().toUpperCase();
             localStorage.setItem("asaj_answers_kls4", JSON.stringify(mapJawabanSiswa));
             updateWarnaNomorSatuPerSatu(indexSoalAktif);
-            kirimKeSpreadsheetOtomatis("BELUM SELESAI");
+            jadwalkanSync();
         }
 
         function soalSebelumnya() {
@@ -545,79 +558,20 @@
             }
         }
 
-        function kirimKeSpreadsheetOtomatis(statusUjian, callback) {
-            const dataSiswa = JSON.parse(localStorage.getItem("sesi_siswa_asaj_kls4"));
-            if (!dataSiswa || dataSoalUjian.length === 0) return 0;
-
-            let totalSkorSiswa = 0;
-            let barisJawaban = [];
-
-            dataSoalUjian.forEach((soal, idx) => {
-                const ans = (mapJawabanSiswa[idx] || "").toString().trim().toUpperCase();
-                const key = (soal.kunci_jawaban || "").toString().trim().toUpperCase();
-                const bobot = parseFloat(soal.bobot_nilai || 0);
-
-                barisJawaban.push(`${idx + 1}:${ans === "" ? "-" : ans}`);
-
-                if (ans === key && key !== "") {
-                    totalSkorSiswa += bobot;
-                }
-            });
-
-            const payload = {
-                action: "simpanJawabanSiswa",
-                id_siswa: dataSiswa.id_siswa || dataSiswa.ID_SISWA || "-",
-                id_kelas: "KLS-04",
-                mata_pelajaran: mapelPilihanSiswa,
-                daftar_jawaban: barisJawaban.join(", "),
-                nilai_akhir: totalSkorSiswa,
-                status_ujian: statusUjian
-            };
-
-            fetch(API_URL, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "text/plain"
-                },
-                body: JSON.stringify(payload)
-            })
-            .then(() => {
-                console.log("Cloud Sync Berhasil.");
-                if(callback) callback(totalSkorSiswa);
-            })
-            .catch(err => {
-                console.error("Cloud Sync Gagal: ", err);
-                if(callback) callback(totalSkorSiswa);
-            });
-
-            return totalSkorSiswa;
+        let sedangFinal=false, syncTimeout, antrean=Promise.resolve();
+        function jadwalkanSync(){clearTimeout(syncTimeout);syncTimeout=setTimeout(()=>kirimKeSpreadsheetOtomatis('BELUM SELESAI').catch(console.error),1200);}
+        function kirimKeSpreadsheetOtomatis(statusUjian) {
+            const siswa=JSON.parse(localStorage.getItem('sesi_siswa_asaj_kls4'));
+            if(!siswa||!dataSoalUjian.length)return Promise.reject(Error('Soal belum dimuat.'));
+            const nilai=Math.round(dataSoalUjian.reduce((n,q,i)=>n+skorSoal(q,mapJawabanSiswa[i]),0)*100)/100;
+            const payload={action:'simpanJawabanSiswa',id_siswa:siswa.id_siswa||siswa.ID_SISWA,id_kelas:'KLS-04',mata_pelajaran:mapelPilihanSiswa,daftar_jawaban:JSON.stringify(dataSoalUjian.map((q,i)=>({nomor_soal:q.nomor_soal,jawaban:mapJawabanSiswa[i]||''}))),nilai_akhir:nilai,status_ujian:statusUjian};
+            const send=async p=>{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(p)});const j=await r.json();if(!r.ok||j.status!=='success')throw Error(j.message||'Gagal menyimpan');};
+            antrean=antrean.catch(()=>{}).then(async()=>{await send(payload);if(statusUjian==='SELESAI')await send({...payload,action:'simpanNilaiSiswa',nama_lengkap:siswa.nama_lengkap||siswa.NAMA_LENGKAP||'Siswa'});return nilai;});return antrean;
         }
-
-        function prosesSelesaiUjian() {
-            if (confirm("Apakah Ananda yakin ingin mengakhiri sesi ujian?")) {
-                clearInterval(intervalTimer);
-                matikanKameraSiswa();
-
-                kirimKeSpreadsheetOtomatis("SELESAI", function(nilaiFinal) {
-                    const dataSiswa = JSON.parse(localStorage.getItem("sesi_siswa_asaj_kls4"));
-                    document.getElementById("text-nama-sukses").innerText = dataSiswa.nama_lengkap || dataSiswa.NAMA_LENGKAP || "Siswa";
-
-                    const displaySkor = document.getElementById("score-display");
-                    displaySkor.innerText = nilaiFinal;
-                    displaySkor.className = "text-6xl font-black";
-
-                    if (nilaiFinal < 70) displaySkor.classList.add("text-red-600");
-                    else if (nilaiFinal <= 89) displaySkor.classList.add("text-blue-600");
-                    else if (nilaiFinal <= 99) displaySkor.classList.add("text-amber-500");
-                    else if (nilaiFinal === 100) displaySkor.classList.add("emas-menyala");
-
-                    document.getElementById("success-modal").classList.remove("hidden");
-                });
-            }
-        }
-
+        function prosesSelesaiUjian(){if(sedangFinal)return;const kurang=dataSoalUjian.filter((q,i)=>!jawabanLengkap(i)).length;if(confirm((kurang?kurang+' soal belum lengkap. ':'')+'Apakah Ananda yakin ingin mengakhiri sesi ujian?'))finalisasi();}
+        async function finalisasi(){if(sedangFinal)return;sedangFinal=true;clearTimeout(syncTimeout);clearInterval(intervalTimer);try{const nilai=await kirimKeSpreadsheetOtomatis('SELESAI');matikanKameraSiswa();const siswa=JSON.parse(localStorage.getItem('sesi_siswa_asaj_kls4'));document.getElementById('text-nama-sukses').textContent=siswa.nama_lengkap||siswa.NAMA_LENGKAP||'Siswa';const el=document.getElementById('score-display');el.textContent=nilai;el.className='text-6xl font-black '+(nilai<70?'text-red-600':nilai<90?'text-blue-600':nilai<100?'text-amber-500':'emas-menyala');document.getElementById('success-modal').classList.remove('hidden');}catch(e){sedangFinal=false;alert('Jawaban belum terkonfirmasi tersimpan. Tekan Selesai Ujian untuk mencoba lagi. '+e.message);if(sisaWaktuDetik>0)jalankanTimerUjian();}}
         function logoutSiswa() {
-            localStorage.clear();
+            ["sesi_siswa_asaj_kls4","asaj_mapel_kls4","asaj_timer_kls4","asaj_answers_kls4"].forEach(k=>localStorage.removeItem(k));
             window.location.reload();
         }
 
@@ -651,6 +605,62 @@
                 .catch(err => console.error("Sinkronisasi validasi perangkat gagal:", err));
             }
         }, 15000);
+
+function pecahPG(v){return String(v||'').toUpperCase().split(/[,;\s]+/).filter(Boolean);}
+function pasanganMap(v){return Object.fromEntries(String(v||'').toUpperCase().replace(/\s/g,'').split(/[,;]/).filter(x=>/^(?:\d+|[A-L])-(?:\d+|[A-L])$/.test(x)).map(x=>x.split('-')));}
+function skorSoal(q,v){const b=Number(q.bobot_nilai)||0,k=String(q.kunci_jawaban||'').trim().toUpperCase();if(!k)return 0;if(q.jenis_soal==='PILIHAN GANDA KOMPLEKS'){return [...new Set(pecahPG(v))].sort().join(',')===[...new Set(pecahPG(k))].sort().join(',')?b:0;}if(q.jenis_soal==='MENJODOHKAN'){const a=pasanganMap(v),key=pasanganMap(k),ids=Object.keys(key);return ids.length?b*ids.filter(i=>a[i]===key[i]).length/ids.length:0;}return String(v||'').trim().toUpperCase()===k?b:0;}
+function jawabanLengkap(i){const q=dataSoalUjian[i],v=mapJawabanSiswa[i];if(!q||!v)return false;if(q.jenis_soal==='MENJODOHKAN'){try{return Object.keys(pasanganMap(v)).length===bacaPasanganASAJ(q).kiri.length;}catch(e){return false;}}return !!String(v).trim();}
+let observerMatch;
+function renderMatch(q,idx){const root=document.getElementById('wrapper-match');root.classList.remove('hidden');root.replaceChildren();if(observerMatch)observerMatch.disconnect();let p;try{p=bacaPasanganASAJ(q);}catch(e){root.textContent='Format soal belum lengkap. Hubungi pengawas.';return;}document.getElementById('jenis-petunjuk').textContent='Klik pernyataan di kiri, lalu pilihan di kanan untuk membuat garis. Klik kembali untuk mengubah pasangan.';let selected=null;const a=pasanganMap(mapJawabanSiswa[idx]);const board=document.createElement('div');board.className='match-board';const left=document.createElement('div'),right=document.createElement('div');left.className=right.className='match-col';const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('match-lines');board.append(left,document.createElement('div'),right,svg);root.append(board);const L={},R={};const label=(side,i)=> (side===0?p.lama:!p.lama)?String(i+1):String.fromCharCode(65+i);
+function draw(){if(!board.isConnected)return;svg.replaceChildren();const base=board.getBoundingClientRect();for(const [k,v] of Object.entries(a)){if(!L[k]||!R[v])continue;const x=L[k].getBoundingClientRect(),y=R[v].getBoundingClientRect();const line=document.createElementNS(svg.namespaceURI,'line');for(const [name,val] of Object.entries({x1:x.left+x.width/2-base.left,y1:x.top+x.height/2-base.top,x2:y.left+y.width/2-base.left,y2:y.top+y.height/2-base.top,stroke:'#2563eb','stroke-width':3,'stroke-linecap':'round'}))line.setAttribute(name,val);svg.append(line);}}
+function save(){mapJawabanSiswa[idx]=Object.entries(a).map(([k,v])=>k+'-'+v).join(',');localStorage.setItem('asaj_answers_kls4',JSON.stringify(mapJawabanSiswa));updateWarnaNomorSatuPerSatu(idx);jadwalkanSync();refresh();}
+function refresh(){for(const [k,d] of Object.entries(L)){d.parentElement.classList.toggle('active',selected===k);d.parentElement.classList.toggle('linked',!!a[k]);d.parentElement.setAttribute('aria-pressed',String(selected===k));}for(const [k,d] of Object.entries(R))d.parentElement.classList.toggle('linked',Object.values(a).includes(k));draw();}
+[p.kiri,p.kanan].forEach((list,side)=>list.forEach((v,i)=>{const k=label(side,i),btn=document.createElement('button');btn.type='button';btn.className='match-item';const dot=document.createElement('span');dot.className='match-dot';const content=document.createElement('span');content.className='match-content';const title=document.createElement('strong');title.textContent=k+'. ';content.append(title);const obj=typeof v==='object'?v:{teks:v};if(obj.teks)content.append(document.createTextNode(obj.teks));if(obj.gambar){const img=document.createElement('img');img.alt='Gambar '+k;img.src='https://raw.githubusercontent.com/'+GITHUB_USERNAME+'/'+GITHUB_REPO+'/main/assets/img/'+encodeURIComponent(obj.gambar);img.onload=draw;content.append(img);}btn.append(...(side?[dot,content]:[content,dot]));(side?R:L)[k]=dot;(side?right:left).append(btn);btn.onclick=()=>{if(sedangFinal)return;if(!side){selected=k;refresh();}else if(selected!==null){for(const id of Object.keys(a))if(a[id]===k)delete a[id];a[selected]=k;selected=null;save();}};}));const reset=document.createElement('button');reset.type='button';reset.className='mt-4 px-4 py-2 border rounded-xl text-sm';reset.textContent='Hapus semua pasangan';reset.onclick=()=>{if(sedangFinal)return;Object.keys(a).forEach(k=>delete a[k]);selected=null;save();};root.append(reset);if(typeof ResizeObserver!=='undefined'){observerMatch=new ResizeObserver(draw);observerMatch.observe(board);}refresh();}
+
+function bacaPasanganASAJ(q) {
+    let a,b;try{a=JSON.parse(q.pilihan_a);b=JSON.parse(q.pilihan_b);}catch(e){}
+    if(Array.isArray(a)&&Array.isArray(b)&&(a.concat(b).some(v=>v&&typeof v==='object'))){
+      const n=a.length;if(n<2||n>12||b.length<n||b.length>12)throw Error('Jumlah pasangan harus 2–12 dan seimbang.');
+      const clean=v=>{if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Format item pasangan tidak valid.');const teks=String(v.teks||'').trim(),gambar=String(v.gambar||'').trim();if(!teks&&!gambar)throw Error('Item kosong.');if(gambar&&!/^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp)$/i.test(gambar))throw Error('Nama gambar pasangan tidak valid.');return {teks,gambar};};
+      const pairs=String(q.kunci_jawaban||'').toUpperCase().replace(/\s/g,'').split(/[,;]/);
+      const angka=pairs.every(v=>/^\d+-[A-L]$/.test(v));
+      pairs.sort((x,y)=>angka?parseInt(x)-parseInt(y):x.localeCompare(y));
+      if(pairs.length!==n||pairs.some((v,i)=>!(angka?new RegExp('^'+(i+1)+'-[A-'+String.fromCharCode(64+b.length)+']$'):new RegExp('^'+String.fromCharCode(65+i)+'-([1-9]|1[0-2])$')).test(v)||(!angka&&Number(v.split('-')[1])>b.length))||new Set(pairs.map(v=>v.split('-')[1])).size!==n)throw Error('Kunci pasangan tidak lengkap atau duplikat.');
+      return {kiri:a.map(clean),kanan:b.map(clean),pairs,lama:angka,json:true,berbasisGambar:false};
+    }
+
+    const key = String(q.kunci_jawaban || '').toUpperCase().replace(/\s/g,'').split(/[,;]/).filter(Boolean);
+    const lama = key.length > 0 && key.every(v=>/^[1-4]-[A-D]$/.test(v));
+    const baru = key.length > 0 && key.every(v=>/^[A-D]-[1-4]$/.test(v));
+    if (!lama && !baru) throw Error('Kunci pasangan harus berbentuk 1-B,2-A atau A-2,B-1.');
+    const pairs = key.slice().sort();
+    const n = pairs.length;
+    const labelKiri = i=>lama?String(i+1):'ABCD'[i];
+    const labelKanan = i=>lama?'ABCD'[i]:String(i+1);
+    if(n<2 || n>4 || pairs.some((v,i)=>v.split('-')[0]!==labelKiri(i)) || new Set(pairs.map(v=>v.split('-')[1])).size!==n) throw Error('Kunci pasangan harus unik dan lengkap.');
+    function array(v) { try { const a=Array.isArray(v)?v:JSON.parse(v); return Array.isArray(a)?a.map(x=>String(x == null?'':x).trim()):null; } catch(e){return null;} }
+    let kiri=array(q.pilihan_a), kanan=array(q.pilihan_b);
+    const json=!!(kiri && kanan);
+    let berbasisGambar=false;
+    if(!json) {
+        if(!lama) throw Error('Format huruf-angka memerlukan dua array JSON.');
+        // Format lama: pernyataan bernomor di pertanyaan, pilihan A-D di kolom masing-masing.
+        const t=String(q.pertanyaan || '');
+        const matches=Array.from(t.matchAll(/(?:^|[\s;])([1-4])[.)]\s*/g));
+        kiri=matches.map((m,i)=>t.slice(m.index+m[0].length,i+1<matches.length?matches[i+1].index:t.length).replace(/[;\s]+$/,'').trim());
+        if(matches.length!==n || matches.some((m,i)=>Number(m[1])!==i+1)) kiri=[];
+        // Pernyataan dapat berupa objek bernomor pada gambar, termasuk sebelum gambar diunggah.
+        if ((!kiri.length || kiri.some(v=>!v)) && /(?:gambar|ilustrasi|foto|diagram)/i.test(t)) {
+            berbasisGambar=true;
+            kiri=Array.from({length:n},(_,i)=>'Objek pada gambar');
+        }
+        kanan='abcd'.split('').map(h=>String(q['pilihan_'+h] == null?'':q['pilihan_'+h]).trim());
+        while(kanan.length && !kanan[kanan.length-1]) kanan.pop();
+    }
+    if(kiri.length!==n || kanan.length<n || kanan.length>4 || kiri.concat(kanan).some(v=>!v) || pairs.some(v=>!kanan.some((_,i)=>labelKanan(i)===v.split('-')[1]))) throw Error('Pernyataan atau pilihan pasangan tidak lengkap.');
+    return {kiri,kanan,pairs,lama,json,berbasisGambar};
+}
+
     </script>
 </body>
 </html>
