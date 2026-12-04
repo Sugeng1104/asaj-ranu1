@@ -402,7 +402,7 @@
                             pilihan_b: item.pilihan_b || item.PILIHAN_B || "",
                             pilihan_c: item.pilihan_c || item.PILIHAN_C || "",
                             pilihan_d: item.pilihan_d || item.PILIHAN_D || "",
-                            kunci_jawaban: item.kunci_jawaban || item.KUNCI_JAWABAN || "",
+                            kunci_jawaban: item.kunci_jawaban ?? item.KUNCI_JAWABAN ?? "",
                             bobot_nilai: item.bobot_nilai || item.BOBOT_NILAI || 0,
                             gambar: item.gambar || item.GAMBAR || ""
                         };
@@ -555,8 +555,11 @@
         function kirimKeSpreadsheetOtomatis(statusUjian) {
             const siswa=JSON.parse(localStorage.getItem('sesi_siswa_asaj_kls4'));
             if(!siswa||!dataSoalUjian.length)return Promise.reject(Error('Soal belum dimuat.'));
-            const nilai=Math.round(dataSoalUjian.reduce((n,q,i)=>n+skorSoal(q,mapJawabanSiswa[i]),0)*100)/100;
-            const payload={action:'simpanJawabanSiswa',id_siswa:siswa.id_siswa||siswa.ID_SISWA,id_kelas:'KLS-04',mata_pelajaran:mapelPilihanSiswa,daftar_jawaban:JSON.stringify(dataSoalUjian.map((q,i)=>({nomor_soal:q.nomor_soal,jawaban:mapJawabanSiswa[i]||''}))),nilai_akhir:nilai,status_ujian:statusUjian};
+            const totalBobot=dataSoalUjian.reduce((n,q)=>n+Math.max(0,Number(q.bobot_nilai)||0),0);
+            const totalBenar=dataSoalUjian.reduce((n,q,i)=>n+skorSoal(q,mapJawabanSiswa[i]),0);
+            if(totalBobot<=0)return Promise.reject(Error('Total bobot soal tidak valid.'));
+            const nilai=Math.round(totalBenar/totalBobot*10000)/100;
+            const payload={action:'simpanJawabanSiswa',id_siswa:siswa.id_siswa||siswa.ID_SISWA,id_kelas:'KLS-04',mata_pelajaran:mapelPilihanSiswa,daftar_jawaban:JSON.stringify(dataSoalUjian.map((q,i)=>({nomor_soal:q.nomor_soal,jawaban:mapJawabanSiswa[i]||''}))),nilai_akhir:nilai,skala_nilai:100,status_ujian:statusUjian};
             const send=async p=>{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(p)});const j=await r.json();if(!r.ok||j.status!=='success')throw Error(j.message||'Gagal menyimpan');};
             antrean=antrean.catch(()=>{}).then(async()=>{await send(payload);if(statusUjian==='SELESAI')await send({...payload,action:'simpanNilaiSiswa',nama_lengkap:siswa.nama_lengkap||siswa.NAMA_LENGKAP||'Siswa'});return nilai;});return antrean;
         }
@@ -601,7 +604,7 @@
 
 function pecahPG(v){return String(v||'').toUpperCase().split(/[,;\s]+/).filter(Boolean);}
 function pasanganMap(v){return Object.fromEntries(String(v||'').toUpperCase().replace(/\s/g,'').split(/[,;]/).filter(x=>/^(?:\d+|[A-L])-(?:\d+|[A-L])$/.test(x)).map(x=>x.split('-')));}
-function skorSoal(q,v){const b=Number(q.bobot_nilai)||0,k=String(q.kunci_jawaban||'').trim().toUpperCase();if(!k)return 0;if(q.jenis_soal==='PILIHAN GANDA KOMPLEKS'){return [...new Set(pecahPG(v))].sort().join(',')===[...new Set(pecahPG(k))].sort().join(',')?b:0;}if(q.jenis_soal==='MENJODOHKAN'){const a=pasanganMap(v),key=pasanganMap(k),ids=Object.keys(key);return ids.length?b*ids.filter(i=>a[i]===key[i]).length/ids.length:0;}return String(v||'').trim().toUpperCase()===k?b:0;}
+function skorSoal(q,v){const b=Number(q.bobot_nilai)||0,k=String(q.kunci_jawaban??'').trim().toUpperCase();if(!k)return 0;if(q.jenis_soal==='PILIHAN GANDA KOMPLEKS'){return [...new Set(pecahPG(v))].sort().join(',')===[...new Set(pecahPG(k))].sort().join(',')?b:0;}if(q.jenis_soal==='MENJODOHKAN'){const a=pasanganMap(v),key=pasanganMap(k),ids=Object.keys(key);return ids.length?b*ids.filter(i=>a[i]===key[i]).length/ids.length:0;}return String(v??'').trim().toUpperCase()===k?b:0;}
 function jawabanLengkap(i){const q=dataSoalUjian[i],v=mapJawabanSiswa[i];if(!q||!v)return false;if(q.jenis_soal==='MENJODOHKAN'){try{return Object.keys(pasanganMap(v)).length===bacaPasanganASAJ(q).kiri.length;}catch(e){return false;}}return !!String(v).trim();}
 let observerMatch;
 function renderMatch(q,idx){const root=document.getElementById('wrapper-match');root.classList.remove('hidden');root.replaceChildren();if(observerMatch)observerMatch.disconnect();let p;try{p=bacaPasanganASAJ(q);}catch(e){root.textContent='Format soal belum lengkap. Hubungi pengawas.';return;}document.getElementById('jenis-petunjuk').textContent='Klik pernyataan di kiri, lalu pilihan di kanan untuk membuat garis. Klik kembali untuk mengubah pasangan.';let selected=null;const a=pasanganMap(mapJawabanSiswa[idx]);const board=document.createElement('div');board.className='match-board';const left=document.createElement('div'),right=document.createElement('div');left.className=right.className='match-col';const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('match-lines');board.append(left,document.createElement('div'),right,svg);root.append(board);const L={},R={};const label=(side,i)=> (side===0?p.lama:!p.lama)?String(i+1):String.fromCharCode(65+i);
@@ -615,7 +618,7 @@ function bacaPasanganASAJ(q) {
     if(Array.isArray(a)&&Array.isArray(b)&&(a.concat(b).some(v=>v&&typeof v==='object'))){
       const n=a.length;if(n<2||n>12||b.length<n||b.length>12)throw Error('Jumlah pasangan harus 2–12 dan seimbang.');
       const clean=v=>{if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Format item pasangan tidak valid.');const teks=String(v.teks||'').trim(),gambar=String(v.gambar||'').trim();if(!teks&&!gambar)throw Error('Item kosong.');if(gambar&&!/^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp)$/i.test(gambar))throw Error('Nama gambar pasangan tidak valid.');return {teks,gambar};};
-      const pairs=String(q.kunci_jawaban||'').toUpperCase().replace(/\s/g,'').split(/[,;]/);
+      const pairs=String(q.kunci_jawaban??'').toUpperCase().replace(/\s/g,'').split(/[,;]/);
       const angka=pairs.every(v=>/^\d+-[A-L]$/.test(v));
       pairs.sort((x,y)=>angka?parseInt(x)-parseInt(y):x.localeCompare(y));
       if(pairs.length!==n||pairs.some((v,i)=>!(angka?new RegExp('^'+(i+1)+'-[A-'+String.fromCharCode(64+b.length)+']$'):new RegExp('^'+String.fromCharCode(65+i)+'-([1-9]|1[0-2])$')).test(v)||(!angka&&Number(v.split('-')[1])>b.length))||new Set(pairs.map(v=>v.split('-')[1])).size!==n)throw Error('Kunci pasangan tidak lengkap atau duplikat.');
