@@ -73,10 +73,10 @@
                             <p class="text-[13px] text-slate-400 font-medium mt-0.5">Peserta ASAJ Kelas 4</p>
                         </div>
 
-                        <div id="container-video-pengawas" class="w-28 h-28 bg-white rounded-2xl p-1 border border-slate-200 shadow-lg overflow-hidden relative self-center sm:self-start">
+                        <div id="container-video-pengawas" class="hidden w-28 h-28 bg-white rounded-2xl p-1 border border-slate-200 shadow-lg overflow-hidden relative self-center sm:self-start">
                             <div class="absolute top-1.5 left-1.5 right-1.5 flex items-center justify-center gap-1.5 z-10 bg-white/70 backdrop-blur-sm py-0.5 rounded-full px-2">
-                                <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
-                                <span class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Kamera Anda</span>
+                                <span id="rtc-indicator" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                <span class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Kamera Anda</span><button id="rtc-toggle" type="button" title="Kontrol kamera" aria-label="Aktifkan kamera" onclick="if(rtcClient||rtcBusy){matikanKameraSiswa()}else if(!sedangFinal && sisaWaktuDetik>0){document.getElementById('camera-optin').showModal()}" class="text-xs leading-none">⏻</button>
                             </div>
                             <div class="w-full h-full bg-slate-900 rounded-xl overflow-hidden shadow-inner relative border border-slate-100">
                                 <video id="webcam-siswa" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
@@ -110,7 +110,7 @@
             </div>
         </header>
 
-        <div id="camera-optin" hidden class="p-3 text-center bg-blue-50"><p>Video langsung dapat dilihat pengawas berwenang selama ujian. Tanpa audio atau perekaman oleh aplikasi. Kamera opsional.</p><button type="button" onclick="mulaiRTC()" class="p-2 underline">Izinkan dan bagikan kamera</button><button type="button" onclick="matikanKameraSiswa()" class="p-2 underline">Hentikan kamera</button><p id="rtc-status" role="status">Kamera belum dibagikan.</p></div><div id="peringatan-waktu" role="alert" hidden class="sticky top-0 z-40 bg-red-100 text-red-800 border border-red-300 px-5 py-3 text-center font-bold"></div>
+        <dialog id="camera-optin" class="rounded-3xl p-6 w-[92%] max-w-md shadow-2xl border border-slate-200 backdrop:bg-slate-900/60"><h2 class="text-xl font-bold mb-3">Izin Kamera Ujian</h2><p class="text-sm text-slate-600 mb-4">Video langsung dapat dilihat pengawas berwenang selama ujian. Tanpa audio atau perekaman oleh aplikasi.</p><button id="rtc-allow" type="button" onclick="mulaiRTC()" class="w-full bg-blue-600 text-white rounded-xl p-3 font-bold">Izinkan dan bagikan kamera</button><button type="button" onclick="matikanKameraSiswa();document.getElementById('camera-optin').close();alert('Hubungi pengawas untuk pengaturan atau alternatif pengawasan.')" class="w-full mt-2 p-2 text-slate-600">Hubungi pengawas / kendala izin</button><p id="rtc-status" role="status" class="text-sm mt-2"></p></dialog><div id="peringatan-waktu" role="alert" hidden class="sticky top-0 z-40 bg-red-100 text-red-800 border border-red-300 px-5 py-3 text-center font-bold"></div>
         <main class="max-w-7xl w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-6 items-start flex-grow">
             <div class="lg:col-span-2 bg-white rounded-3xl p-8 border border-slate-100 shadow-md relative min-h-[450px] flex flex-col justify-between">
                 <div id="loading-soal" class="text-center text-slate-400 font-medium my-auto py-12">Mengunduh paket berkas butir bank soal...</div>
@@ -217,11 +217,19 @@
             }
         });
 
+        let cameraEnabled=false;
+        async function muatKameraMuridASAJ(){
+          try{const r=await fetch(API_URL+'?action=getCameraASAJ&id_kelas=KLS-04',{cache:'no-store'}),j=await r.json();if(j.status!=='success'||typeof j.kamera_aktif!=='boolean')throw Error('Status kamera tidak tersedia');
+          cameraEnabled=j.kamera_aktif;document.getElementById('container-video-pengawas').classList.toggle('hidden',!cameraEnabled);
+          if(cameraEnabled && !sedangFinal && sisaWaktuDetik>0 && !rtcClient && !document.getElementById('camera-optin').open)document.getElementById('camera-optin').showModal();
+          if(!cameraEnabled){matikanKameraSiswa();document.getElementById('camera-optin').close();}
+          }catch(e){console.warn('Status kamera tidak tersedia');}
+        }
         let rtcClient=null, rtcTrack=null, rtcGeneration=0, rtcBusy=false;
         async function rtcRequest(){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'rtcTokenASAJ',role:'murid',rtc_session:sessionStorage.getItem('asaj_rtc_session')})});const j=await r.json();if(j.status!=='success')throw Error(j.message);return j;}
-        async function mulaiRTC(){if(rtcBusy||rtcClient||sedangFinal||sisaWaktuDetik===0)return;rtcBusy=true;const gen=++rtcGeneration;const st=document.getElementById('rtc-status');let c,t;try{const j=await rtcRequest();if(gen!==rtcGeneration)return;c=AgoraRTC.createClient({mode:'rtc',codec:'vp8'});rtcClient=c;await c.join(j.app_id,j.channel,j.token,j.uid);if(gen!==rtcGeneration)throw Error('Dibatalkan');t=await AgoraRTC.createCameraVideoTrack({encoderConfig:'180p_1'});if(gen!==rtcGeneration)throw Error('Dibatalkan');rtcTrack=t;await c.publish(t);if(gen!==rtcGeneration)throw Error('Dibatalkan');document.getElementById('webcam-siswa').srcObject=new MediaStream([t.getMediaStreamTrack()]);st.textContent='Kamera sedang dibagikan.';t.on('track-ended',matikanKameraSiswa);c.on('token-privilege-will-expire',async()=>{try{const n=await rtcRequest();if(rtcClient===c)await c.renewToken(n.token);}catch(e){matikanKameraSiswa();}});c.on('token-privilege-did-expire',matikanKameraSiswa);}catch(e){if(t)t.close();if(c)try{await c.leave();}catch(_){}if(gen===rtcGeneration){rtcClient=null;rtcTrack=null;st.textContent='Kamera tidak terhubung: '+(e.code||e.message);}}finally{rtcBusy=false;}}
-        function matikanKameraSiswa(){++rtcGeneration;const c=rtcClient;rtcClient=null;if(rtcTrack){rtcTrack.close();rtcTrack=null;}if(c)c.leave().catch(()=>{});document.getElementById('webcam-siswa').srcObject=null;document.getElementById('rtc-status').textContent='Kamera tidak dibagikan.';}
-        window.addEventListener('pagehide',matikanKameraSiswa);
+        async function mulaiRTC(){if(!cameraEnabled||rtcBusy||rtcClient||sedangFinal||sisaWaktuDetik===0)return;rtcBusy=true;document.getElementById('rtc-allow').disabled=true;const gen=++rtcGeneration;const st=document.getElementById('rtc-status');let c,t;try{const j=await rtcRequest();if(gen!==rtcGeneration)return;c=AgoraRTC.createClient({mode:'rtc',codec:'vp8'});rtcClient=c;await c.join(j.app_id,j.channel,j.token,j.uid);if(gen!==rtcGeneration)throw Error('Dibatalkan');t=await AgoraRTC.createCameraVideoTrack({encoderConfig:'180p_1'});if(gen!==rtcGeneration)throw Error('Dibatalkan');rtcTrack=t;await c.publish(t);if(gen!==rtcGeneration)throw Error('Dibatalkan');document.getElementById('webcam-siswa').srcObject=new MediaStream([t.getMediaStreamTrack()]);st.textContent='';document.getElementById('rtc-indicator').className='w-1.5 h-1.5 rounded-full bg-green-500';document.getElementById('rtc-toggle').setAttribute('aria-label','Hentikan berbagi kamera');document.getElementById('camera-optin').close();t.on('track-ended',matikanKameraSiswa);c.on('token-privilege-will-expire',async()=>{try{const n=await rtcRequest();if(rtcClient===c)await c.renewToken(n.token);}catch(e){matikanKameraSiswa();}});c.on('token-privilege-did-expire',matikanKameraSiswa);}catch(e){if(t)t.close();if(c)try{await c.leave();}catch(_){}if(gen===rtcGeneration){rtcClient=null;rtcTrack=null;st.textContent='Kamera tidak terhubung: '+(e.code||e.message);}}finally{rtcBusy=false;document.getElementById('rtc-allow').disabled=false;}}
+        function matikanKameraSiswa(){++rtcGeneration;const c=rtcClient;rtcClient=null;if(rtcTrack){rtcTrack.close();rtcTrack=null;}if(c)c.leave().catch(()=>{});document.getElementById('webcam-siswa').srcObject=null;document.getElementById('rtc-status').textContent='';document.getElementById('rtc-indicator').className='w-1.5 h-1.5 rounded-full bg-slate-400';document.getElementById('rtc-toggle').setAttribute('aria-label','Aktifkan kamera');if(sedangFinal||sisaWaktuDetik===0)document.getElementById('camera-optin').close();}
+        document.getElementById('camera-optin').addEventListener('cancel',matikanKameraSiswa);window.addEventListener('pagehide',matikanKameraSiswa);
         function prosesLoginSiswa(event) {
             event.preventDefault();
             const user = document.getElementById("username").value.trim();
@@ -338,7 +346,7 @@
             document.getElementById("display-idkelas").innerText = "KLS-04";
             document.getElementById("display-status").innerText = "AKTIF";
 
-            document.getElementById("camera-optin").hidden=false;
+            muatKameraMuridASAJ();
             jalankanTimerUjian();
             muatMasterSoal();
         }
