@@ -140,7 +140,7 @@ footer{
   </table>
 
   <footer>
-    Data diambil dari <b>Data_Siswa</b> dan <b>Jawaban_Siswa</b> (status ujian: <b>SELESAI</b>, hasil terakhir; rata-rata mapel selesai). Nilai lama belum dikonversi.
+    Data diambil dari <b>Data_Siswa</b> dan <b>Jawaban_Siswa</b> (status ujian: <b>SELESAI</b>, hasil terakhir; rata-rata seluruh 10 mata pelajaran; mapel belum dikerjakan dihitung 0). Nilai lama belum dikonversi.
   </footer>
 
 </div>
@@ -168,7 +168,23 @@ function loadData(){
     }).catch(e=>{console.error(e);alert("Rekap gagal dimuat: "+e.message);});
 }
 
+const MAPEL_REKAP = ["Agama", "B. Indonesia", "Pancasila", "MTK", "IPAS", "Seni", "Jawa", "Inggris", "PJOK", "BTQ"];
+
+function hitungRataDanRank(data){
+  const rows = data.map(s => {
+    const values = MAPEL_REKAP.map(m => s.nilai?.[m]);
+    const valid = v => v != null && String(v).trim() !== "" && Number.isFinite(Number(v));
+    const total = values.reduce((sum,v) => sum + (valid(v) ? Number(v) : 0), 0);
+    return {...s, rata: Math.round(total / MAPEL_REKAP.length * 100) / 100,
+      sudahUjian: values.some(valid)};
+  });
+  rows.sort((a,b) => Number(b.sudahUjian)-Number(a.sudahUjian) || b.rata-a.rata || String(a.nama).localeCompare(String(b.nama)));
+  let rank = 0;
+  return rows.map(s => ({...s, rank: s.sudahUjian ? ++rank : null}));
+}
+
 function renderTable(data){
+  data = hitungRataDanRank(data);
   tbody.innerHTML="";
   data.forEach(s=>{
     const tr=document.createElement("tr");
