@@ -140,21 +140,21 @@ footer{
   </table>
 
   <footer>
-    Data diambil dari <b>Data_Siswa</b> dan <b>Jawaban_Siswa</b> (status ujian: <b>SELESAI</b>)
+    Data diambil dari <b>Data_Siswa</b> dan <b>Jawaban_Siswa</b> (status ujian: <b>SELESAI</b>, hasil terakhir; rata-rata mapel selesai). Nilai lama belum dikonversi.
   </footer>
 
 </div>
 
 <script>
 const API_URL =
-"https://script.google.com/macros/s/AKfycbycogxYTBE7jofYCJJgXh2Do3ZM2DGsxqPxfHcJOGpolEiuoguR078Oxy1kvzsN8xmb/exec";
+"https://script.google.com/macros/s/AKfycbxZO_VfKAa8VC8SpAr-jIhYa82wpeHqTH6iYVJV6uclV1YpYRL7QeqboB6v2Z6Apd1i-A/exec";
 
 const filterKelas = document.getElementById("filterKelas");
 const tbody = document.querySelector("#tabel tbody");
 
 function loadData(){
   const kelas = filterKelas.value;
-  const url = kelas ? `${API_URL}?kelas=${kelas}` : API_URL;
+  const url = `${API_URL}?action=dashboardRekapASAJ&kelas=${encodeURIComponent(kelas)}`;
 
   fetch(url)
     .then(r=>r.json())
@@ -162,32 +162,33 @@ function loadData(){
       document.getElementById("totalSiswa").textContent = res.total_siswa;
       document.getElementById("pesertaUjian").textContent = res.peserta_ujian;
       document.getElementById("belumMengerjakan").textContent = res.belum_mengerjakan;
+      if(res.status!=="success")throw Error(res.message||"Gagal mengambil rekap");
       renderTable(res.data);
       setupFilter(res.data);
-    });
+    }).catch(e=>{console.error(e);alert("Rekap gagal dimuat: "+e.message);});
 }
 
 function renderTable(data){
   tbody.innerHTML="";
   data.forEach(s=>{
     const tr=document.createElement("tr");
-    if(s.rank<=3) tr.classList.add("rank-"+s.rank);
+    if(s.rank!=null && s.rank<=3) tr.classList.add("rank-"+s.rank);
     tr.innerHTML=`
-      <td>${s.rank}</td>
+      <td>${s.rank ?? "—"}</td>
       <td>${s.id_kelas}</td>
       <td>${s.id_siswa}</td>
       <td>${s.nama}</td>
-      <td>${s.nilai["Agama"]}</td>
-      <td>${s.nilai["B. Indonesia"]}</td>
-      <td>${s.nilai["Pancasila"]}</td>
-      <td>${s.nilai["MTK"]}</td>
-      <td>${s.nilai["IPAS"]}</td>
-      <td>${s.nilai["Seni"]}</td>
-      <td>${s.nilai["Jawa"]}</td>
-      <td>${s.nilai["Inggris"]}</td>
-      <td>${s.nilai["PJOK"]}</td>
-      <td>${s.nilai["BTQ"]}</td>
-      <td>${s.rata}</td>
+      <td>${s.nilai["Agama"] ?? "—"}</td>
+      <td>${s.nilai["B. Indonesia"] ?? "—"}</td>
+      <td>${s.nilai["Pancasila"] ?? "—"}</td>
+      <td>${s.nilai["MTK"] ?? "—"}</td>
+      <td>${s.nilai["IPAS"] ?? "—"}</td>
+      <td>${s.nilai["Seni"] ?? "—"}</td>
+      <td>${s.nilai["Jawa"] ?? "—"}</td>
+      <td>${s.nilai["Inggris"] ?? "—"}</td>
+      <td>${s.nilai["PJOK"] ?? "—"}</td>
+      <td>${s.nilai["BTQ"] ?? "—"}</td>
+      <td>${s.rata ?? "—"}</td>
     `;
     tbody.appendChild(tr);
   });
@@ -223,4 +224,3 @@ loadData();
 
 </body>
 </html>
-``
