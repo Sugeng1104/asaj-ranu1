@@ -25,6 +25,7 @@
      .match-board{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(40px,12%) minmax(0,1fr);gap:8px}.match-col{display:flex;flex-direction:column;gap:12px}.match-item{position:relative;z-index:1;display:flex;align-items:center;gap:6px;border:2px solid #cbd5e1;border-radius:12px;padding:10px;background:white;min-height:65px;width:100%;text-align:left;overflow-wrap:anywhere}.match-item img{max-width:100%;max-height:130px;object-fit:contain}.match-item.active{border-color:#2563eb;background:#eff6ff}.match-item.linked{border-color:#60a5fa}.match-dot{flex:none;width:12px;height:12px;border-radius:50%;background:#64748b}.match-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}.match-content{min-width:0;flex:1} @media(max-width:480px){.match-item{padding:5px;font-size:12px}.match-board{gap:3px}} 
 .timer-kritis{color:#dc2626!important;animation:timer-kedip 1s infinite} @keyframes timer-kedip{50%{opacity:.45}} @media(prefers-reduced-motion:reduce){.timer-kritis{animation:none}}
 </style>
+<script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.20.0.js"></script>
 </head>
 <body class="bg-[#f8fafc] min-h-screen flex flex-col">
 
@@ -75,7 +76,7 @@
                         <div id="container-video-pengawas" class="w-28 h-28 bg-white rounded-2xl p-1 border border-slate-200 shadow-lg overflow-hidden relative self-center sm:self-start">
                             <div class="absolute top-1.5 left-1.5 right-1.5 flex items-center justify-center gap-1.5 z-10 bg-white/70 backdrop-blur-sm py-0.5 rounded-full px-2">
                                 <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
-                                <span class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Pengawas</span>
+                                <span class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Kamera Anda</span>
                             </div>
                             <div class="w-full h-full bg-slate-900 rounded-xl overflow-hidden shadow-inner relative border border-slate-100">
                                 <video id="webcam-siswa" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
@@ -109,7 +110,7 @@
             </div>
         </header>
 
-        <div id="peringatan-waktu" role="alert" hidden class="sticky top-0 z-40 bg-red-100 text-red-800 border border-red-300 px-5 py-3 text-center font-bold"></div>
+        <div id="camera-optin" hidden class="p-3 text-center bg-blue-50"><p>Video langsung dapat dilihat pengawas berwenang selama ujian. Tanpa audio atau perekaman oleh aplikasi. Kamera opsional.</p><button type="button" onclick="mulaiRTC()" class="p-2 underline">Izinkan dan bagikan kamera</button><button type="button" onclick="matikanKameraSiswa()" class="p-2 underline">Hentikan kamera</button><p id="rtc-status" role="status">Kamera belum dibagikan.</p></div><div id="peringatan-waktu" role="alert" hidden class="sticky top-0 z-40 bg-red-100 text-red-800 border border-red-300 px-5 py-3 text-center font-bold"></div>
         <main class="max-w-7xl w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-6 items-start flex-grow">
             <div class="lg:col-span-2 bg-white rounded-3xl p-8 border border-slate-100 shadow-md relative min-h-[450px] flex flex-col justify-between">
                 <div id="loading-soal" class="text-center text-slate-400 font-medium my-auto py-12">Mengunduh paket berkas butir bank soal...</div>
@@ -216,38 +217,11 @@
             }
         });
 
-        function aktifkanKameraSiswa() {
-            const video = document.getElementById("webcam-siswa");
-            const errorView = document.getElementById("status-kamera-error");
-
-            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-                navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 200 }, height: { ideal: 200 }, aspectRatio: 1.0 } })
-                .then(function(stream) {
-                    streamKamera = stream;
-                    video.srcObject = stream;
-                    errorView.classList.add("hidden");
-
-                    stream.getVideoTracks()[0].onended = function () {
-                        alert("Peringatan keras! Kamera Anda terputus atau dimatikan. Hubungi pengawas ruangan.");
-                        errorView.classList.remove("hidden");
-                    };
-                })
-                .catch(function(error) {
-                    console.error("Gagal akses kamera: ", error);
-                    errorView.classList.remove("hidden");
-                    alert("Aplikasi Ujian membutuhkan izin kamera! Silakan reload halaman dan pilih 'Allow/Izinkan Kamera'.");
-                });
-            } else {
-                alert("Browser ini tidak mendukung fitur pengawasan kamera.");
-            }
-        }
-
-        function matikanKameraSiswa() {
-            if (streamKamera) {
-                streamKamera.getTracks().forEach(track => track.stop());
-            }
-        }
-
+        let rtcClient=null, rtcTrack=null, rtcGeneration=0, rtcBusy=false;
+        async function rtcRequest(){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'rtcTokenASAJ',role:'murid',rtc_session:sessionStorage.getItem('asaj_rtc_session')})});const j=await r.json();if(j.status!=='success')throw Error(j.message);return j;}
+        async function mulaiRTC(){if(rtcBusy||rtcClient||sedangFinal||sisaWaktuDetik===0)return;rtcBusy=true;const gen=++rtcGeneration;const st=document.getElementById('rtc-status');let c,t;try{const j=await rtcRequest();if(gen!==rtcGeneration)return;c=AgoraRTC.createClient({mode:'rtc',codec:'vp8'});rtcClient=c;await c.join(j.app_id,j.channel,j.token,j.uid);if(gen!==rtcGeneration)throw Error('Dibatalkan');t=await AgoraRTC.createCameraVideoTrack({encoderConfig:'180p_1'});if(gen!==rtcGeneration)throw Error('Dibatalkan');rtcTrack=t;await c.publish(t);if(gen!==rtcGeneration)throw Error('Dibatalkan');document.getElementById('webcam-siswa').srcObject=new MediaStream([t.getMediaStreamTrack()]);st.textContent='Kamera sedang dibagikan.';t.on('track-ended',matikanKameraSiswa);c.on('token-privilege-will-expire',async()=>{try{const n=await rtcRequest();if(rtcClient===c)await c.renewToken(n.token);}catch(e){matikanKameraSiswa();}});c.on('token-privilege-did-expire',matikanKameraSiswa);}catch(e){if(t)t.close();if(c)try{await c.leave();}catch(_){}if(gen===rtcGeneration){rtcClient=null;rtcTrack=null;st.textContent='Kamera tidak terhubung: '+(e.code||e.message);}}finally{rtcBusy=false;}}
+        function matikanKameraSiswa(){++rtcGeneration;const c=rtcClient;rtcClient=null;if(rtcTrack){rtcTrack.close();rtcTrack=null;}if(c)c.leave().catch(()=>{});document.getElementById('webcam-siswa').srcObject=null;document.getElementById('rtc-status').textContent='Kamera tidak dibagikan.';}
+        window.addEventListener('pagehide',matikanKameraSiswa);
         function prosesLoginSiswa(event) {
             event.preventDefault();
             const user = document.getElementById("username").value.trim();
@@ -310,6 +284,7 @@
 
                 if (respon.status === "success") {
                     const dataSiswaTerverifikasi = respon.data_siswa;
+                    sessionStorage.setItem("asaj_rtc_session",respon.rtc_session||"");
                     mapelPilihanSiswa = mapel.toString().toUpperCase().trim();
 
                     fetch(API_URL, {
@@ -363,7 +338,7 @@
             document.getElementById("display-idkelas").innerText = "KLS-04";
             document.getElementById("display-status").innerText = "AKTIF";
 
-            aktifkanKameraSiswa();
+            document.getElementById("camera-optin").hidden=false;
             jalankanTimerUjian();
             muatMasterSoal();
         }
@@ -385,7 +360,7 @@
             timer.classList.toggle('timer-kritis',sisaWaktuDetik>0 && sisaWaktuDetik<=60);
             const pesan=document.getElementById('peringatan-waktu');
             if(sisaWaktuDetik<=60){pesan.hidden=false;pesan.textContent=sisaWaktuDetik?'Perhatian! Waktu ujian tersisa 1 menit atau kurang. Segera selesaikan jawaban.':'Waktu habis! Jawaban sedang dikirim otomatis.';}
-            if(sisaWaktuDetik===0){clearInterval(intervalTimer);kunciJawaban();if(dataSoalUjian.length) finalisasi();}
+            if(sisaWaktuDetik===0){matikanKameraSiswa();clearInterval(intervalTimer);kunciJawaban();if(dataSoalUjian.length) finalisasi();}
         }
         function kunciJawaban(){document.getElementById('container-jawaban').inert=true;}
         document.addEventListener('visibilitychange',()=>{if(!document.hidden && batasWaktuUjian)perbaruiTimer();});
@@ -577,8 +552,9 @@
             antrean=antrean.catch(()=>{}).then(async()=>{await send(payload);if(statusUjian==='SELESAI')await send({...payload,action:'simpanNilaiSiswa',nama_lengkap:siswa.nama_lengkap||siswa.NAMA_LENGKAP||'Siswa'});return nilai;});return antrean;
         }
         function prosesSelesaiUjian(){if(sedangFinal)return;if(sisaWaktuDetik===0){finalisasi();return;}const kurang=dataSoalUjian.filter((q,i)=>!jawabanLengkap(i)).length;if(confirm((kurang?kurang+' soal belum lengkap. ':'')+'Apakah Ananda yakin ingin mengakhiri sesi ujian?'))finalisasi();}
-        async function finalisasi(){if(sedangFinal)return;sedangFinal=true;kunciJawaban();clearTimeout(syncTimeout);clearInterval(intervalTimer);try{const nilai=await kirimKeSpreadsheetOtomatis('SELESAI');matikanKameraSiswa();const siswa=JSON.parse(localStorage.getItem('sesi_siswa_asaj_kls4'));document.getElementById('text-nama-sukses').textContent=siswa.nama_lengkap||siswa.NAMA_LENGKAP||'Siswa';const el=document.getElementById('score-display');el.textContent=nilai;el.className='text-6xl font-black '+(nilai<70?'text-red-600':nilai<90?'text-blue-600':nilai<100?'text-amber-500':'emas-menyala');document.getElementById('success-modal').classList.remove('hidden');}catch(e){sedangFinal=false;const pesan=document.getElementById('peringatan-waktu');pesan.hidden=false;pesan.textContent='Penyimpanan belum berhasil. Tekan Selesai Ujian untuk mencoba lagi.';if(sisaWaktuDetik>0 && Date.now()<batasWaktuUjian){document.getElementById('container-jawaban').inert=false;jalankanTimerUjian();}else{sisaWaktuDetik=0;kunciJawaban();}}}
+        async function finalisasi(){if(sedangFinal)return;sedangFinal=true;matikanKameraSiswa();kunciJawaban();clearTimeout(syncTimeout);clearInterval(intervalTimer);try{const nilai=await kirimKeSpreadsheetOtomatis('SELESAI');matikanKameraSiswa();const siswa=JSON.parse(localStorage.getItem('sesi_siswa_asaj_kls4'));document.getElementById('text-nama-sukses').textContent=siswa.nama_lengkap||siswa.NAMA_LENGKAP||'Siswa';const el=document.getElementById('score-display');el.textContent=nilai;el.className='text-6xl font-black '+(nilai<70?'text-red-600':nilai<90?'text-blue-600':nilai<100?'text-amber-500':'emas-menyala');document.getElementById('success-modal').classList.remove('hidden');}catch(e){sedangFinal=false;const pesan=document.getElementById('peringatan-waktu');pesan.hidden=false;pesan.textContent='Penyimpanan belum berhasil. Tekan Selesai Ujian untuk mencoba lagi.';if(sisaWaktuDetik>0 && Date.now()<batasWaktuUjian){document.getElementById('container-jawaban').inert=false;jalankanTimerUjian();}else{sisaWaktuDetik=0;kunciJawaban();}}}
         function logoutSiswa() {
+            matikanKameraSiswa();sessionStorage.removeItem("asaj_rtc_session");
             ["sesi_siswa_asaj_kls4","asaj_mapel_kls4","asaj_timer_kls4","asaj_answers_kls4","asaj_deadline_kls4"].forEach(k=>localStorage.removeItem(k));
             window.location.reload();
         }
