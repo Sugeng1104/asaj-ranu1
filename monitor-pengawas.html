@@ -20,14 +20,20 @@
                 <p class="text-sm text-slate-400 font-medium mt-0.5">ASAJ Kelas 4 - SDN Ranuklindungan I</p>
             </div>
             <div class="bg-blue-50 border border-blue-100 px-5 py-2 rounded-2xl flex items-center gap-3">
-                <span class="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></span>
+                <span id="lampu" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
                 <p id="status-koneksi" class="text-xs font-bold text-blue-700 uppercase tracking-wider">Menghubungkan Server...</p>
             </div>
         </div>
     </header>
 
     <main class="max-w-7xl w-full mx-auto p-8 flex-grow">
-        <div id="grid-cctv-peserta" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+        <section class="bg-white border rounded-2xl p-5 mb-6 space-y-3">
+<h2 class="font-bold">Koneksi Agora — Kelas 4</h2>
+<p class="text-sm text-slate-600">Khusus pengawas berwenang. Masukkan token RTC sementara untuk channel asaj_kelas_4_ranu1 dan UID pengawas yang sesuai. Jangan gunakan token murid atau App Certificate.</p>
+<div class="flex flex-wrap gap-2"><input id="uid" class="border rounded-lg p-2" placeholder="UID pengawas (angka)" type="number" min="1" max="4294967295"><input id="rtc-token" type="password" autocomplete="off" class="border rounded-lg p-2 flex-1" placeholder="Token RTC pengawas"><button id="connect" class="bg-blue-600 text-white rounded-lg px-4 py-2">Hubungkan</button><button id="disconnect" class="border rounded-lg px-4 py-2">Putuskan</button></div>
+<p id="diagnostik" role="status" class="text-sm text-slate-600 break-words">Belum terhubung. Token tidak disimpan pada browser.</p><p class="text-sm">Kamera aktif: <strong id="jumlah">0</strong></p>
+</section>
+<div id="grid-cctv-peserta" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
             </div>
         
         <div id="no-siswa" class="text-center py-24 text-slate-400 font-medium">
@@ -41,33 +47,40 @@
         
         let proktorClient = null;
 
+        let busy = false;
+        function status(text, color, detail) {
+            document.getElementById('status-koneksi').textContent=text;
+            document.getElementById('lampu').className='w-2.5 h-2.5 rounded-full '+color;
+            document.getElementById('diagnostik').textContent=detail;
+        }
+        function hitung(){document.getElementById('jumlah').textContent=document.getElementById('grid-cctv-peserta').children.length;}
+        async function putuskan(){
+            if(busy)return;
+            busy=true;
+            try{if(proktorClient)await proktorClient.leave();}catch(e){console.error(e);}finally{proktorClient=null;document.getElementById('grid-cctv-peserta').replaceChildren();hitung();document.getElementById('no-siswa').classList.remove('hidden');status('Terputus','bg-slate-400','Monitor tidak terhubung.');busy=false;}
+        }
         async function inisialisasiMonitorProktor() {
+            if(busy || proktorClient)return;
+            const token=document.getElementById('rtc-token').value.trim();
+            const uid=Number(document.getElementById('uid').value);
+            if(!token || !Number.isInteger(uid)||uid<1||uid>4294967295){status('Perlu konfigurasi','bg-amber-500','Isi token RTC dan UID numerik yang sesuai.');return;}
+            busy=true;
+            status('Menghubungkan','bg-amber-500','Menghubungkan ke Agora...');
             try {
-                proktorClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
-                
-                proktorClient.on("user-published", async (user, mediaType) => {
-                    await proktorClient.subscribe(user, mediaType);
-                    
-                    if (mediaType === "video") {
-                        document.getElementById("no-siswa").classList.add("hidden");
-                        buatKotakCctvSiswa(user);
-                    }
-                });
-
-                proktorClient.on("user-unpublished", user => {
-                    hapusKotakCctvSiswa(user);
-                });
-                proktorClient.on("user-left", user => {
-                    hapusKotakCctvSiswa(user);
-                });
-
-                await proktorClient.join(AGORA_APP_ID, CHANNEL_NAME, null, null);
-                document.getElementById("status-koneksi").innerText = "Sistem Monitor Aktif";
-
-            } catch (error) {
-                console.error("Gagal memuat monitor proktor:", error);
-                document.getElementById("status-koneksi").innerText = "Koneksi Gagal";
-            }
+                if(!window.AgoraRTC)throw new Error('SDK Agora gagal dimuat. Periksa jaringan atau pemblokir skrip.');
+                const client=AgoraRTC.createClient({mode:'rtc',codec:'vp8'});
+                proktorClient=client;
+                async function video(user,mediaType){if(mediaType!=='video')return;try{await client.subscribe(user,'video');if(proktorClient===client && user.videoTrack){buatKotakCctvSiswa(user);document.getElementById('no-siswa').classList.add('hidden');hitung();}}catch(e){document.getElementById('diagnostik').textContent='Gagal menerima video UID '+user.uid+': '+(e.code||e.message);}}
+                client.on('user-published',video);
+                client.on('user-unpublished',(user,type)=>{if(type==='video')hapusKotakCctvSiswa(user);});
+                client.on('user-left',hapusKotakCctvSiswa);
+                client.on('connection-state-change',(state)=>{if(proktorClient!==client)return;if(state==='RECONNECTING')status('Menghubungkan ulang','bg-amber-500','Koneksi jaringan terganggu.');if(state==='CONNECTED')status('Monitor aktif','bg-green-500','Terhubung ke Agora. Menunggu kamera murid.');if(state==='DISCONNECTED')status('Terputus','bg-red-500','Putuskan lalu hubungkan kembali.');});
+                client.on('token-privilege-will-expire',()=>status('Token hampir habis','bg-amber-500','Siapkan token baru, putuskan lalu hubungkan kembali.'));
+                client.on('token-privilege-did-expire',()=>status('Token kedaluwarsa','bg-red-500','Gunakan token RTC baru.'));
+                await client.join(AGORA_APP_ID,CHANNEL_NAME,token,uid);
+                document.getElementById('rtc-token').value='';
+                status('Monitor aktif','bg-green-500','Terhubung ke Agora. Menunggu kamera murid.');
+            }catch(error){console.error('Agora:',error.code||error.name);if(proktorClient){try{await proktorClient.leave();}catch(e){}proktorClient=null;}status('Koneksi gagal','bg-red-500',(error.code||error.name||'Error')+': '+String(error.message||'').replaceAll(token,'[token]'));}finally{busy=false;}
         }
 
         function buatKotakCctvSiswa(user) {
@@ -81,7 +94,7 @@
                 
                 const videoTargetDiv = document.createElement("div");
                 videoTargetDiv.id = `video-player-${user.uid}`;
-                videoTargetDiv.className = "w-full h-36 bg-slate-900 rounded-xl overflow-hidden scale-x-[-1]";
+                videoTargetDiv.className = "w-full h-36 bg-slate-900 rounded-xl overflow-hidden";
                 
                 const labelSiswa = document.createElement("div");
                 labelSiswa.className = "text-center text-xs font-bold text-slate-600 truncate px-1";
@@ -102,12 +115,15 @@
             }
             
             const gridWrapper = document.getElementById("grid-cctv-peserta");
+            hitung();
             if (gridWrapper.children.length === 0) {
                 document.getElementById("no-siswa").classList.remove("hidden");
             }
         }
 
-        document.addEventListener("DOMContentLoaded", inisialisasiMonitorProktor);
+        document.getElementById("connect").addEventListener("click", inisialisasiMonitorProktor);
+        document.getElementById("disconnect").addEventListener("click", putuskan);
+        status("Belum terhubung","bg-slate-400","Masukkan token RTC pengawas untuk memulai.");
     </script>
 </body>
 </html>
