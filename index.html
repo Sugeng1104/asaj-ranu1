@@ -156,7 +156,7 @@
     }
 
     /**
-     * Logika Navigasi Teroptimasi (Hanya mengizinkan akses penuh ke Kelas 4)
+     * Logika Navigasi Teroptimasi (Mengizinkan akses ke Kelas 4 dan Kelas 5)
      */
     function prosesNavigasi(idKelas, namaKelas) {
       // Normalisasi nama kelas (menghilangkan spasi dan ubah huruf jadi kecil)
@@ -166,8 +166,10 @@
       if (namaBersih.includes('kelas4') || namaBersih.includes('kls4') || idKelas === '4') {
         // Jika Kelas 4, langsung arahkan ke link GitHub Pages Anda
         window.location.href = 'https://sugeng1104.github.io/asaj-ranu1/asaj-kls-04.html';
+      } else if (namaBersih === 'kelas5' || namaBersih === 'kls5' || ['5', '05', 'KLS-05'].includes(String(idKelas).trim().toUpperCase())) {
+        window.location.href = 'https://sugeng1104.github.io/asaj-ranu1/asaj-kls-05.html';
       } else {
-        // Jika Kelas 5 atau kelas lainnya, munculkan notifikasi penundaan ramah anak
+        // Jika kelas lainnya, munculkan notifikasi penundaan ramah anak
         alert(`Halo! Ujian untuk ${namaKelas} belum dibuka atau sedang dipersiapkan oleh Bapak/Ibu Guru. Hubungi gurumu ya! 😊`);
       }
     }
