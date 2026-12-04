@@ -183,6 +183,10 @@
                                 <option value="MATEMATIKA">MATEMATIKA</option>
                                 <option value="AGAMA">AGAMA</option>
                             </select>
+                            <div id="camera-admin" class="hidden mb-3 p-2 border border-slate-700 rounded-xl">
+                              <label class="flex items-center gap-2 text-white"><input id="camera-switch" type="checkbox" disabled onchange="simpanKameraASAJ(this)"> Pengawasan kamera</label>
+                              <p id="camera-admin-status" class="small text-slate-300 mb-0" role="status">Memuat status...</p>
+                            </div>
                             <button type="button" class="btn btn-info btn-sm w-100 fw-bold text-slate-900 border-0" onclick="setelMapelAktifServer()">
                                 <i class="fa-solid fa-power-off"></i> Aktifkan Ujian Terpilih
                             </button>
@@ -480,6 +484,7 @@
     }
 
     function cekSaklarMapelAktif() {
+      muatKameraASAJ();
       const displayStatus = document.getElementById('txtMapelAktifSekarang');
       // Mengubah GET parameter agar sesuai dengan handler doGet perbaikan di GAS
       fetch(`${API_URL}?action=getMapelAktif&id_kelas=${encodeURIComponent(kelasAktifGlobal.id)}`)
@@ -949,6 +954,19 @@ function bacaPasanganASAJ(q) {
         .catch(() => {
             tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger">Gagal memuat rekap nilai.</td></tr>`;
         });
+    }
+  
+    async function muatKameraASAJ(){
+      const panel=document.getElementById('camera-admin'), sw=document.getElementById('camera-switch'), st=document.getElementById('camera-admin-status');
+      panel.classList.toggle('hidden',kelasAktifGlobal.id!=='KLS-04'); if(kelasAktifGlobal.id!=='KLS-04')return;
+      sw.disabled=true;
+      try{const r=await fetch(API_URL+'?action=getCameraASAJ&id_kelas=KLS-04',{cache:'no-store'}), j=await r.json();if(j.status!=='success'||typeof j.kamera_aktif!=='boolean')throw Error('Status tidak tersedia');sw.checked=j.kamera_aktif;st.textContent=sw.checked?'Aktif — izin kamera diminta saat login':'Nonaktif — tanpa kamera';sw.disabled=false;}catch(e){st.textContent='Gagal memuat pengaturan kamera.';}
+    }
+    async function simpanKameraASAJ(sw){
+      const wanted=sw.checked, st=document.getElementById('camera-admin-status');sw.disabled=true;
+      const password=prompt('Masukkan sandi pengawas untuk mengubah pengaturan kamera:');
+      if(password===null){await muatKameraASAJ();return;}
+      try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action:'setCameraASAJ',id_kelas:'KLS-04',kamera_aktif:wanted,password})}),j=await r.json();if(j.status!=='success')throw Error(j.message||'Gagal menyimpan');}catch(e){alert(e.message);}finally{await muatKameraASAJ();}
     }
   </script>
 </body>
