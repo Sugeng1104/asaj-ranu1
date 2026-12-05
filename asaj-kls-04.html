@@ -150,7 +150,7 @@
 
                         <div id="wrapper-match" class="hidden"></div><p id="jenis-petunjuk" class="text-sm text-blue-700 mb-3" aria-live="polite"></p><div class="hidden space-y-2 bg-slate-50 p-5 rounded-2xl border border-slate-200" id="wrapper-opsi-isian">
                             <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Ketikkan Jawaban Singkat Ananda di Sini:</label>
-                            <input type="text" id="input-isian-siswa" oninput="pilihJawabanIsian(this.value)" autocomplete="off" class="w-full px-5 py-4 bg-white border-2 border-slate-200 rounded-xl font-bold text-lg text-slate-800 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all uppercase" placeholder="Tulis jawaban di sini...">
+                            <input type="text" id="input-isian-siswa" oninput="pilihJawabanIsian(this.value)" autocomplete="off" class="w-full px-5 py-4 bg-white border-2 border-slate-200 rounded-xl font-bold text-lg text-slate-800 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all normal-case" autocapitalize="off" placeholder="Tulis jawaban di sini...">
                         </div>
                     </div>
                 </div>
@@ -483,6 +483,7 @@
             const areaPg = document.getElementById("wrapper-opsi-pg");
             const areaIsian = document.getElementById("wrapper-opsi-isian");
             const inputIsian = document.getElementById("input-isian-siswa");
+            aturKeyboardArabSiswa(inputIsian, mapelPilihanSiswa === 'AGAMA' && ['ISIAN SINGKAT','ISIAN'].includes(itemSoal.jenis_soal));
 
             document.getElementById('wrapper-match').classList.add('hidden');
             document.getElementById('jenis-petunjuk').textContent = '';
@@ -532,7 +533,7 @@
 
         function pilihJawabanIsian(nilaiTeks) {
             if(sedangFinal||sisaWaktuDetik===0)return;
-            mapJawabanSiswa[indexSoalAktif] = nilaiTeks.trim().toUpperCase();
+            mapJawabanSiswa[indexSoalAktif] = nilaiTeks;
             localStorage.setItem("asaj_answers_kls4", JSON.stringify(mapJawabanSiswa));
             updateWarnaNomorSatuPerSatu(indexSoalAktif);
             jadwalkanSync();
@@ -596,6 +597,18 @@
                 .catch(err => console.error("Sinkronisasi validasi perangkat gagal:", err));
             }
         }, 15000);
+
+
+function pasangKeyboardArab(input, host, boleh) {
+ const toggle=document.createElement('button');toggle.type='button';toggle.textContent='⌨ Keyboard Arab';toggle.style.cssText='margin:8px 0;padding:9px 14px;border:1px solid #94a3b8;border-radius:9px;background:#e0edff;color:#163c80';toggle.setAttribute('aria-expanded','false');
+ const panel=document.createElement('div');panel.hidden=true;panel.style.cssText='padding:8px;background:#e8eef6;border-radius:10px;direction:ltr';
+ toggle.onclick=()=>{if(!boleh())return;panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));};
+ function key(label, value, action){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='min-height:42px;padding:4px;border:1px solid #aab8ca;border-radius:6px;background:white;color:#172b4d;font-size:20px;flex:1 0 32px';b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{if(!boleh()||input.disabled||input.readOnly)return;let a=input.selectionStart??input.value.length,z=input.selectionEnd??a;if(action==='clear'){a=0;z=input.value.length;}else if(action==='delete'&&a===z&&a>0){a-=Array.from(input.value.slice(0,a)).pop().length;}input.setRangeText(value,a,z,'end');input.dispatchEvent(new Event('input',{bubbles:true}));};return b;}
+ for(const line of ['ض ص ث ق ف غ ع ه خ ح ج د','ش س ي ب ل ا ت ن م ك ط','ئ ء ؤ ر لا ى ة و ز ظ ذ','أ إ آ ٱ','َ ِ ُ ْ ّ ً ٍ ٌ ٰ']){const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px';for(const ch of line.split(' '))row.append(key(/^[\u064B-\u0652\u0670]$/.test(ch)?'◌'+ch:ch,ch));panel.append(row);}
+ const row=document.createElement('div');row.style.cssText='display:flex;gap:4px;flex-wrap:wrap';row.append(key('Spasi',' '),key('Hapus huruf','','delete'),key('Hapus semua','','clear'));panel.append(row);host.append(toggle,panel);return {close(){panel.hidden=true;toggle.setAttribute('aria-expanded','false');}};
+}
+
+function aturKeyboardArabSiswa(input, aktif){let host=document.getElementById('arab-siswa');if(!host){host=document.createElement('div');host.id='arab-siswa';input.after(host);host.kb=pasangKeyboardArab(input,host,()=>!sedangFinal&&sisaWaktuDetik>0);}host.hidden=!aktif;host.kb.close();input.dir=aktif?'auto':'ltr';input.style.fontSize=aktif?'1.5rem':'';}
 
 function pecahPG(v){return String(v||'').toUpperCase().split(/[,;\s]+/).filter(Boolean);}
 function pasanganMap(v){return Object.fromEntries(String(v||'').toUpperCase().replace(/\s/g,'').split(/[,;]/).filter(x=>/^(?:\d+|[A-L])-(?:\d+|[A-L])$/.test(x)).map(x=>x.split('-')));}
