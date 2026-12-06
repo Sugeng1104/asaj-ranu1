@@ -507,7 +507,7 @@
   </div>
 
   <div id="pesanStatus" class="status">
-    Menghubungkan ke server ASAJ...
+    Memeriksa sesi guru...
   </div>
 
   <div class="toolbar">
@@ -676,6 +676,10 @@ function periksaSesi() {
       "Kelas: " + (sesi.nama_kelas || sesi.id_kelas || "-");
 
     kosongkanData("Pilih tahun pelajaran, lalu tekan Tarik Data untuk menampilkan arsip.");
+    tampilkanPesan(
+      "Halaman siap. Pilih tahun pelajaran, lalu tekan Tarik Data untuk menampilkan arsip.",
+      "info"
+    );
 
   } catch (error) {
     console.error("Kesalahan membaca sesi:", error);
