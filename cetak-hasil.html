@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cetak Hasil ASAS - SDN Ranuklindungan I</title>
+  <title>Cetak Hasil ASAJ - SDN Ranuklindungan I</title>
 
   <style>
     :root {
@@ -69,17 +69,16 @@
     .toolbar {
       display: flex;
       align-items: end;
-      justify-content: space-between;
+      justify-content: flex-start;
       flex-wrap: wrap;
-      gap: 15px;
+      gap: 10px;
       margin-bottom: 18px;
     }
 
-    /* Kolom pencarian 1/3 lebar halaman */
     .field {
-      width: 33.333%;
-      max-width: 33.333%;
-      min-width: 220px;
+      flex: 1 1 220px;
+      max-width: 300px;
+      min-width: 190px;
     }
 
     .field label {
@@ -88,7 +87,8 @@
       font-weight: bold;
     }
 
-    .field input {
+    .field input,
+    .field select {
       width: 100%;
       height: 40px;
       border: 1px solid var(--border);
@@ -119,9 +119,14 @@
       color: white;
     }
 
-    .button-primary:hover {
-      background: var(--primary-dark);
-    }
+    .button-primary:hover { background: var(--primary-dark); }
+    .button-archive { background: #2563eb; color: #fff; }
+    .button-archive:hover { background: #1d4ed8; }
+    .button-retrieve { background: #0f766e; color: #fff; }
+    .button-retrieve:hover { background: #115e59; }
+    .button-reload { background: #d97706; color: #fff; }
+    .button-reload:hover { background: #b45309; }
+    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .button:disabled {
       opacity: .5;
@@ -492,7 +497,7 @@
     <div>
       <h2>Cetak Hasil ASAJ</h2>
       <p>SDN RANUKLINDUNGAN I</p>
-      <p>Tahun Pelajaran 2026/2027</p>
+      <p id="labelTahunPelajaran">Tahun Pelajaran 2026/2027</p>
     </div>
 
     <div class="user-info">
@@ -508,22 +513,18 @@
   <div class="toolbar">
     <div class="field">
       <label for="cariNama">Cari Nama Siswa</label>
-      <input
-        type="text"
-        id="cariNama"
-        placeholder="Ketik nama siswa..."
-        oninput="tampilkanSiswa()"
-      >
+      <input type="text" id="cariNama" placeholder="Ketik nama siswa..." oninput="tampilkanSiswa()">
     </div>
 
-    <div>
-      <button
-        class="button button-primary"
-        type="button"
-        onclick="muatData()"
-      >
-        Muat Ulang Data
-      </button>
+    <div class="field">
+      <label for="tahunPelajaran">Tahun Pelajaran</label>
+      <select id="tahunPelajaran" onchange="perbaruiLabelTahun()"></select>
+    </div>
+
+    <div class="toolbar-actions">
+      <button class="button button-archive" type="button" onclick="arsipkanData()">Arsipkan Data</button>
+      <button class="button button-retrieve" type="button" onclick="tarikData()">Tarik Data</button>
+      <button class="button button-reload" type="button" onclick="muatData()">Muat Ulang Data</button>
     </div>
   </div>
 
@@ -595,8 +596,8 @@ const MAPEL = [
 const IDENTITAS_SEKOLAH = {
   nama: "SDN RANUKLINDUNGAN I",
   tahun: "2026/2027",
-  kepala: "Wahyu Setio Purwanto, S.Pd.",
-  
+  kepala: "Sutriono, S.Pd.",
+  nipKepala: "196706091993041001"
 };
 
 /* =====================================================
@@ -606,14 +607,37 @@ const IDENTITAS_SEKOLAH = {
 let sesi = null;
 let daftarSiswa = [];
 let daftarNilai = [];
+let tahunDataAktif = "";
+let dataSedangDitampilkan = false;
+let prosesDataBerjalan = false;
 
 /* =====================================================
    INISIALISASI
 ===================================================== */
 
 document.addEventListener("DOMContentLoaded", function() {
+  isiPilihanTahun();
   periksaSesi();
 });
+
+function isiPilihanTahun() {
+  const select = document.getElementById("tahunPelajaran");
+  const tahunAwal = 2011;
+  const tahunAkhir = 2031;
+  const opsi = [];
+  for (let tahun = tahunAwal; tahun <= tahunAkhir; tahun++) {
+    const label = tahun + "/" + (tahun + 1);
+    opsi.push(`<option value="${label}">${label}</option>`);
+  }
+  select.innerHTML = opsi.join("");
+  select.value = "2026/2027";
+  perbaruiLabelTahun();
+}
+
+function perbaruiLabelTahun() {
+  const tahun = document.getElementById("tahunPelajaran").value;
+  document.getElementById("labelTahunPelajaran").textContent = "Tahun Pelajaran " + tahun;
+}
 
 function periksaSesi() {
   try {
@@ -651,7 +675,7 @@ function periksaSesi() {
     document.getElementById("namaKelas").textContent =
       "Kelas: " + (sesi.nama_kelas || sesi.id_kelas || "-");
 
-    muatData();
+    kosongkanData("Pilih tahun pelajaran, lalu tekan Tarik Data untuk menampilkan arsip.");
 
   } catch (error) {
     console.error("Kesalahan membaca sesi:", error);
@@ -663,6 +687,78 @@ function periksaSesi() {
   }
 }
 
+function kosongkanData(pesan) {
+  daftarSiswa = [];
+  daftarNilai = [];
+  dataSedangDitampilkan = false;
+  tahunDataAktif = "";
+  document.getElementById("jumlahSiswa").textContent = "0";
+  document.getElementById("jumlahNilai").textContent = "0";
+  const tbody = document.getElementById("tabelSiswa");
+  if (tbody) tbody.innerHTML = `<tr><td colspan="4" class="empty">${escapeHTML(pesan || "Data belum ditarik.")}</td></tr>`;
+}
+
+async function tarikData() {
+  if (!sesi || !sesi.id_kelas) {
+    tampilkanPesan("Sesi kelas tidak tersedia. Silakan login kembali.", "error");
+    return;
+  }
+  const tahun = document.getElementById("tahunPelajaran").value;
+  if (!tahun) return;
+  tahunDataAktif = tahun;
+  IDENTITAS_SEKOLAH.tahun = tahun;
+  dataSedangDitampilkan = true;
+  await muatData();
+}
+
+async function arsipkanData() {
+  if (!sesi || !sesi.id_kelas) {
+    tampilkanPesan("Sesi kelas tidak tersedia. Silakan login kembali.", "error");
+    return;
+  }
+  if (prosesDataBerjalan) return;
+  const tahun = document.getElementById("tahunPelajaran").value;
+  const konfirmasi = confirm("Arsipkan salinan seluruh sheet spreadsheet utama dengan label tahun pelajaran " + tahun + "? Data utama tidak akan dihapus atau diubah.");
+  if (!konfirmasi) return;
+  prosesDataBerjalan = true;
+  const tombol = document.querySelector(".button-archive");
+  tombol.disabled = true;
+  tampilkanPesan("Sedang membuat arsip dan file Excel di Google Drive...", "info");
+  try {
+    const url = API_URL + "?action=arsipkanDataASAJ&tahun=" + encodeURIComponent(tahun) + "&_=" + Date.now();
+    const response = await fetch(url, { method: "GET", redirect: "follow", cache: "no-store" });
+    if (!response.ok) throw new Error("Server memberikan HTTP " + response.status);
+    const hasil = await response.json();
+    if (!hasil.success) throw new Error(hasil.message || "Arsip gagal dibuat.");
+    tampilkanPesan("Arsip " + tahun + " berhasil dibuat. Data utama tetap aman. File Excel: " + hasil.excel_url, "success");
+    const bukaExcel = confirm("Arsip berhasil. Buka file Excel di Google Drive sekarang?");
+    if (bukaExcel && hasil.excel_url) window.open(hasil.excel_url, "_blank", "noopener");
+  } catch (error) {
+    console.error("Gagal mengarsipkan data:", error);
+    tampilkanPesan("Gagal mengarsipkan data: " + error.message, "error");
+  } finally {
+    prosesDataBerjalan = false;
+    tombol.disabled = false;
+  }
+}
+
+// Data tampilan dibersihkan ketika sesi admin dihapus atau halaman ditinggalkan.
+window.addEventListener("storage", function(event) {
+  if (event.key === SESSION_KEY && !event.newValue) {
+    sesi = null;
+    kosongkanData("Sesi berakhir. Data arsip pada halaman telah dibersihkan.");
+  }
+});
+window.addEventListener("pagehide", function() {
+  kosongkanData("Data tampilan dibersihkan.");
+});
+document.addEventListener("visibilitychange", function() {
+  if (document.visibilityState === "visible" && !localStorage.getItem(SESSION_KEY)) {
+    sesi = null;
+    kosongkanData("Sesi berakhir. Silakan login kembali.");
+  }
+});
+
 /* =====================================================
    MEMUAT DATA DARI API
 ===================================================== */
@@ -672,8 +768,12 @@ async function muatData() {
     tampilkanPesan("Sesi kelas tidak tersedia.", "error");
     return;
   }
+  if (!dataSedangDitampilkan || !tahunDataAktif) {
+    tampilkanPesan("Belum ada arsip yang ditarik. Pilih tahun pelajaran lalu tekan Tarik Data.", "warning");
+    return;
+  }
 
-  tampilkanPesan("Sedang memuat data siswa dan nilai...", "info");
+  tampilkanPesan("Memuat ulang arsip tahun pelajaran " + tahunDataAktif + "...", "info");
 
   document.getElementById("tabelSiswa").innerHTML = `
     <tr>
@@ -684,7 +784,8 @@ async function muatData() {
   try {
     const url =
       API_URL +
-      "?action=dashboardRekapASAJ" +
+      "?action=dashboardArsipASAJ" +
+      "&tahun=" + encodeURIComponent(tahunDataAktif) +
       "&kelas=" + encodeURIComponent(sesi.id_kelas) +
       "&_=" + Date.now();
 
@@ -771,6 +872,10 @@ async function muatData() {
     }
 
   } catch (error) {
+    daftarSiswa = [];
+    daftarNilai = [];
+    document.getElementById("jumlahSiswa").textContent = "0";
+    document.getElementById("jumlahNilai").textContent = "0";
     console.error("Gagal memuat data ASAJ:", error);
 
     tampilkanPesan(
@@ -1016,7 +1121,7 @@ function tampilkanSiswa() {
         <td colspan="4" class="empty">
           ${
             daftarSiswa.length === 0
-              ? "Belum ada data siswa yang diterima dari server."
+              ? "Belum ada data siswa pada arsip tahun pelajaran ini."
               : "Nama siswa tidak ditemukan."
           }
         </td>
@@ -1188,7 +1293,7 @@ function lihatHasil(indeks) {
     <div class="print-page">
       <div class="kop-surat">
         <h2>${escapeHTML(IDENTITAS_SEKOLAH.nama)}</h2>
-        <h3>HASIL ASESMEN SUMATIF AKHIR SEMESTER</h3>
+        <h3>HASIL ASESMEN SUMATIF AKHIR JENJANG</h3>
         <p>Tahun Pelajaran ${escapeHTML(IDENTITAS_SEKOLAH.tahun)}</p>
       </div>
 
@@ -1218,6 +1323,7 @@ function lihatHasil(indeks) {
         <tr>
           <td>Mengetahui,<br>Kepala Sekolah
             <div class="nama">${escapeHTML(IDENTITAS_SEKOLAH.kepala)}</div>
+            NIP. ${escapeHTML(IDENTITAS_SEKOLAH.nipKepala)}
           </td>
           <td>Ranuklindungan, ${escapeHTML(tanggal)}<br>Guru Kelas
             <div class="nama">${escapeHTML(sesi.nama_guru || "........................")}</div>
