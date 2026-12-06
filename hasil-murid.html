@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hasil Ujian ASAJ - SDN Ranuklindungan I</title>
+  <style>
+    :root {
+      --primary: #166534;
+      --primary-dark: #14532d;
+      --border: #d1d5db;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --danger: #b91c1c;
+      --background: #f3f4f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 22px; background: var(--background);
+      color: var(--text); font-family: Arial, Helvetica, sans-serif; font-size: 14px;
+    }
+    .container {
+      max-width: 1000px; margin: 0 auto; background: #fff; padding: 24px;
+      border-radius: 12px; box-shadow: 0 3px 15px rgba(0,0,0,.07);
+    }
+    .header {
+      border-bottom: 2px solid var(--primary); padding-bottom: 14px; margin-bottom: 18px;
+    }
+    .header h1 { margin: 0 0 6px; color: var(--primary-dark); font-size: 22px; }
+    .header p { margin: 3px 0; color: var(--muted); }
+    .login-box {
+      max-width: 430px; margin: 24px auto; padding: 20px;
+      border: 1px solid var(--border); border-radius: 10px; background: #fafafa;
+    }
+    label { display: block; margin-bottom: 7px; font-weight: bold; }
+    input {
+      width: 100%; height: 43px; padding: 9px 12px; border: 1px solid var(--border);
+      border-radius: 7px; font-size: 16px; letter-spacing: 2px;
+    }
+    input:focus { outline: 2px solid #bbf7d0; border-color: var(--primary); }
+    .button {
+      border: 0; border-radius: 7px; padding: 11px 16px; cursor: pointer;
+      font-weight: bold; font-size: 14px;
+    }
+    .button-primary { color: #fff; background: var(--primary); }
+    .button-primary:hover { background: var(--primary-dark); }
+    .button:disabled { opacity: .55; cursor: wait; }
+    .status {
+      padding: 11px 14px; margin: 14px 0; border-radius: 7px; line-height: 1.5;
+      background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+    }
+    .status.error { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+    .status.success { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
+    #hasilArea { display: none; }
+    .identitas {
+      padding: 14px; margin: 18px 0; border: 1px solid var(--border);
+      border-radius: 8px; background: #f9fafb; line-height: 1.8;
+    }
+    .mapel-card {
+      border: 1px solid var(--border); border-radius: 9px; margin: 16px 0;
+      padding: 16px; break-inside: avoid;
+    }
+    .mapel-card h2 { margin: 0 0 10px; color: var(--primary-dark); font-size: 17px; }
+    .nilai {
+      display: inline-block; background: #f0fdf4; color: var(--primary-dark);
+      border: 1px solid #bbf7d0; border-radius: 8px; padding: 8px 13px;
+      margin-bottom: 12px; font-size: 20px; font-weight: bold;
+    }
+    .detail-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .detail-table th, .detail-table td {
+      border: 1px solid #111; padding: 8px; text-align: left; vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+    .detail-table th { background: #eee; text-align: center; }
+    .benar { color: #166534; font-weight: bold; text-align: center !important; }
+    .salah { color: #991b1b; font-weight: bold; text-align: center !important; }
+    .tidak-dinilai { color: #444; font-weight: bold; text-align: center !important; }
+    .toolbar { display: flex; gap: 9px; flex-wrap: wrap; margin: 14px 0; }
+    .muted { color: var(--muted); font-size: 12px; line-height: 1.5; }
+    @media (max-width: 650px) {
+      body { padding: 9px; }
+      .container { padding: 14px; }
+      .detail-table { font-size: 12px; }
+      .detail-table th, .detail-table td { padding: 5px; }
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 15mm; }
+      body { padding: 0; background: #fff; }
+      .container { max-width: none; padding: 0; box-shadow: none; }
+      .login-box, #pesanStatus, .toolbar { display: none !important; }
+      #hasilArea { display: block !important; }
+      .mapel-card { break-inside: auto; }
+      .detail-table tr { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>Hasil Ujian ASAJ</h1>
+      <p>SDN RANUKLINDUNGAN I</p>
+      <p>Halaman pribadi peserta didik</p>
+    </header>
+
+    <div id="pesanStatus" class="status">Masukkan Token untuk melihat hasil ujian.</div>
+
+    <form id="formToken" class="login-box">
+      <label for="tokenMurid">Token Pribadi</label>
+      <input id="tokenMurid" name="token" type="password" inputmode="numeric"
+        autocomplete="one-time-code" placeholder="Masukkan Token dari guru" required>
+      <p class="muted">Masukkan Token yang diberikan guru. Token tidak perlu ditambahkan pada tautan.</p>
+      <button id="tombolMasuk" class="button button-primary" type="submit">Lihat Hasil Ujian</button>
+    </form>
+
+    <section id="hasilArea">
+      <div class="toolbar">
+        <button class="button button-primary" type="button" onclick="window.print()">Cetak Hasil</button>
+      </div>
+      <div id="identitasMurid" class="identitas"></div>
+      <div id="daftarHasil"></div>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycby1d75IOwFRp9pOlaI0vBkFboD0uY7pezfJWi4svaZ8FUV9S58twGN7NrAY_9Xeqj2T1g/exec";
+    const parameter = new URLSearchParams(window.location.search);
+    const idSiswaTautan = (parameter.get("id_siswa") || "").trim();
+
+    document.addEventListener("DOMContentLoaded", function() {
+      if (!idSiswaTautan) {
+        tampilkanPesan("Tautan hasil murid tidak lengkap. Minta tautan yang benar kepada guru.", "error");
+        document.getElementById("formToken").style.display = "none";
+      }
+    });
+
+    document.getElementById("formToken").addEventListener("submit", async function(event) {
+      event.preventDefault();
+      const token = document.getElementById("tokenMurid").value.trim();
+      if (!token || !idSiswaTautan) return;
+
+      const tombol = document.getElementById("tombolMasuk");
+      tombol.disabled = true;
+      tampilkanPesan("Memeriksa Token dan mengambil hasil ujian...", "");
+
+      try {
+        const body = new URLSearchParams({
+          action: "validasiTokenHasilMurid",
+          id_siswa: idSiswaTautan,
+          token: token
+        });
+
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+          body: body.toString(),
+          redirect: "follow",
+          cache: "no-store"
+        });
+
+        if (!response.ok) throw new Error("Server memberikan HTTP " + response.status);
+        const hasil = await response.json();
+        if (!hasil.success) throw new Error(hasil.message || "Token tidak valid.");
+
+        tampilkanHasil(hasil);
+        document.getElementById("tokenMurid").value = "";
+        document.getElementById("formToken").style.display = "none";
+        tampilkanPesan("Token benar. Berikut hasil ujian milik Anda.", "success");
+      } catch (error) {
+        console.error("Gagal mengambil hasil murid:", error);
+        tampilkanPesan(error.message || "Token tidak valid atau koneksi bermasalah.", "error");
+      } finally {
+        tombol.disabled = false;
+      }
+    });
+
+    function tampilkanHasil(data) {
+      const siswa = data.siswa || {};
+      document.getElementById("identitasMurid").innerHTML =
+        "<strong>Nama:</strong> " + escapeHTML(siswa.nama_siswa || "-") +
+        "<br><strong>Kelas:</strong> " + escapeHTML(siswa.id_kelas || "-") +
+        "<br><strong>Status:</strong> Hasil ujian yang berstatus SELESAI";
+
+      const daftar = Array.isArray(data.nilai) ? data.nilai : [];
+      if (!daftar.length) {
+        document.getElementById("daftarHasil").innerHTML =
+          '<p class="status">Belum ada hasil ujian berstatus SELESAI.</p>';
+      } else {
+        document.getElementById("daftarHasil").innerHTML = daftar.map(renderMapel).join("");
+      }
+      document.getElementById("hasilArea").style.display = "block";
+    }
+
+    function renderMapel(item) {
+      const detail = Array.isArray(item.detail_jawaban) ? item.detail_jawaban : [];
+      const bagianI = detail.filter(d => String(d.romawi || "I").toUpperCase() === "I");
+      const bagianII = detail.filter(d => String(d.romawi || "I").toUpperCase() === "II");
+
+      return `
+        <article class="mapel-card">
+          <h2>${escapeHTML(item.mata_pelajaran || "Mata Pelajaran")}</h2>
+          <div class="nilai">Nilai: ${escapeHTML(item.nilai ?? "-")}</div>
+          ${renderBagian("I", "I. KERJAKAN SOAL CAMPURAN SESUAI PETUNJUK PADA SETIAP NOMOR.", bagianI)}
+          ${renderBagian("II", "II. LENGKAPILAH KALIMAT RUMPANG BERIKUT DENGAN JAWABAN YANG TEPAT.", bagianII)}
+        </article>`;
+    }
+
+    function renderBagian(kode, judul, daftar) {
+      if (!daftar.length) return "";
+      return `
+        <h3>${judul}</h3>
+        <table class="detail-table">
+          <thead><tr><th style="width:7%">No.</th><th style="width:48%">Soal</th><th style="width:30%">Jawaban Murid</th><th style="width:15%">Keterangan</th></tr></thead>
+          <tbody>${daftar.map((item, i) => renderBaris(item, i + 1)).join("")}</tbody>
+        </table>`;
+    }
+
+    function renderBaris(item, nomor) {
+      const jawaban = teksJawaban(item);
+      let status = "TIDAK DINILAI";
+      let kelas = "tidak-dinilai";
+      if (item.benar === true || String(item.benar).toLowerCase() === "true") {
+        status = "BENAR"; kelas = "benar";
+      } else if (item.benar === false || String(item.benar).toLowerCase() === "false") {
+        status = "SALAH"; kelas = "salah";
+      }
+      return `<tr>
+        <td style="text-align:center">${escapeHTML(item.nomor_soal || nomor)}</td>
+        <td>${escapeHTML(item.pertanyaan || "Teks soal tidak tersedia").replace(/\n/g, "<br>")}</td>
+        <td>${escapeHTML(jawaban)}</td>
+        <td class="${kelas}">${status}</td>
+      </tr>`;
+    }
+
+    function teksJawaban(item) {
+      const jawaban = String(item.jawaban_siswa || "").trim();
+      if (!jawaban) return "Tidak dijawab";
+      const jenis = String(item.jenis_soal || "").toUpperCase();
+      if (jenis.includes("PILIHAN GANDA")) {
+        const opsi = { A: item.pilihan_a, B: item.pilihan_b, C: item.pilihan_c, D: item.pilihan_d };
+        return jawaban.split(",").map(kode => {
+          const k = kode.trim().toUpperCase();
+          return opsi[k] ? k + ". " + opsi[k] : k;
+        }).join("; ");
+      }
+      return jawaban;
+    }
+
+    function tampilkanPesan(pesan, jenis) {
+      const elemen = document.getElementById("pesanStatus");
+      elemen.textContent = pesan;
+      elemen.className = "status" + (jenis ? " " + jenis : "");
+    }
+
+    function escapeHTML(teks) {
+      return String(teks ?? "").replace(/[&<>"']/g, function(karakter) {
+        const aman = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" };
+        return aman[karakter];
+      });
+    }
+
+    // Hasil hanya disimpan di memori halaman; bersihkan ketika halaman ditinggalkan.
+    window.addEventListener("pagehide", function() {
+      document.getElementById("daftarHasil").innerHTML = "";
+      document.getElementById("identitasMurid").innerHTML = "";
+    });
+  </script>
+</body>
+</html>
