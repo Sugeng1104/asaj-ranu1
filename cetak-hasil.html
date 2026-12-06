@@ -331,6 +331,76 @@
       font-weight: bold;
     }
 
+    .bagian-soal {
+      margin-top: 18px;
+      page-break-inside: auto;
+    }
+
+    .judul-bagian-soal {
+      margin: 18px 0 7px;
+      font-size: 12pt;
+      font-weight: bold;
+    }
+
+    .tabel-detail {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      margin-bottom: 12px;
+      font-size: 10pt;
+    }
+
+    .tabel-detail th,
+    .tabel-detail td {
+      border: 1px solid #000;
+      padding: 7px;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+
+    .tabel-detail th {
+      text-align: center;
+      background: #eee !important;
+    }
+
+    .jawaban-siswa {
+      font-weight: bold;
+    }
+
+    .status-benar {
+      color: #14532d !important;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .status-salah {
+      color: #991b1b !important;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .status-tidak-dinilai {
+      color: #444 !important;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .nilai-ringkas {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px;
+    }
+
+    .nilai-ringkas td {
+      border: 1px solid #000;
+      padding: 8px;
+    }
+
+    .catatan-detail {
+      font-size: 9pt;
+      margin-top: 6px;
+    }
+
     .ttd {
       width: 100%;
       margin-top: 55px;
@@ -843,7 +913,11 @@ function normalisasiNilai(data) {
 
     status: String(statusMentah || "")
       .trim()
-      .toUpperCase()
+      .toUpperCase(),
+
+    detailJawaban: Array.isArray(data.detail_jawaban)
+      ? data.detail_jawaban
+      : (Array.isArray(data.detailJawaban) ? data.detailJawaban : [])
   };
 }
 
@@ -1023,7 +1097,6 @@ function lihatHasil(indeks) {
   }
 
   const elemenMapel = document.getElementById("mapel_" + indeks);
-
   if (!elemenMapel) {
     alert("Pilihan mata pelajaran tidak ditemukan.");
     return;
@@ -1032,25 +1105,87 @@ function lihatHasil(indeks) {
   const mapel = elemenMapel.value;
   const hasilNilai = cariNilai(siswa.id, mapel);
 
-  const nilaiTampil = hasilNilai
-    ? (hasilNilai.nilai || "-")
-    : "-";
+  if (!hasilNilai) {
+    alert("Siswa ini belum memiliki hasil ujian berstatus SELESAI untuk mata pelajaran " + mapel + ".");
+    return;
+  }
 
-  const keterangan = hasilNilai
-    ? "SELESAI"
-    : "BELUM MENYELESAIKAN UJIAN";
+  const nilaiTampil = hasilNilai.nilai || "-";
+  const detail = Array.isArray(hasilNilai.detailJawaban)
+    ? hasilNilai.detailJawaban
+    : [];
 
   const tanggal = new Date().toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric"
+    day: "numeric", month: "long", year: "numeric"
   });
 
-  const area = document.getElementById("areaCetak");
+  function teksJawaban(item) {
+    const jawaban = String(item.jawaban_siswa || "").trim();
+    if (!jawaban) return "Tidak dijawab";
 
+    const jenis = String(item.jenis_soal || "").toUpperCase();
+    if (jenis.includes("PILIHAN GANDA")) {
+      const opsi = {
+        A: item.pilihan_a, B: item.pilihan_b,
+        C: item.pilihan_c, D: item.pilihan_d
+      };
+      return jawaban.split(",").map(kode => {
+        const k = kode.trim().toUpperCase();
+        return opsi[k] ? (k + ". " + opsi[k]) : k;
+      }).join("; ");
+    }
+    return jawaban;
+  }
+
+  function barisDetail(item, nomor) {
+    let status = "TIDAK DINILAI";
+    let kelasStatus = "status-tidak-dinilai";
+    if (item.benar === true || String(item.benar).toLowerCase() === "true") {
+      status = "BENAR";
+      kelasStatus = "status-benar";
+    } else if (item.benar === false || String(item.benar).toLowerCase() === "false") {
+      status = "SALAH";
+      kelasStatus = "status-salah";
+    }
+
+    return `
+      <tr>
+        <td style="text-align:center;width:7%">${escapeHTML(item.nomor_soal || nomor)}</td>
+        <td style="width:48%">${escapeHTML(item.pertanyaan || "Teks soal tidak tersedia").replace(/\n/g, "<br>")}</td>
+        <td style="width:30%"><span class="jawaban-siswa">${escapeHTML(teksJawaban(item))}</span></td>
+        <td class="${kelasStatus}" style="width:15%">${status}</td>
+      </tr>
+    `;
+  }
+
+  function tabelBagian(kode, judul) {
+    const daftar = detail.filter(item => String(item.romawi || "I").toUpperCase() === kode);
+    if (!daftar.length) {
+      return `
+        <div class="bagian-soal">
+          <div class="judul-bagian-soal">${judul}</div>
+          <p>Rincian soal untuk bagian ini tidak tersedia pada data master.</p>
+        </div>`;
+    }
+
+    return `
+      <div class="bagian-soal">
+        <div class="judul-bagian-soal">${judul}</div>
+        <table class="tabel-detail">
+          <thead><tr>
+            <th style="width:7%">No.</th>
+            <th style="width:48%">Soal</th>
+            <th style="width:30%">Jawaban Siswa</th>
+            <th style="width:15%">Keterangan</th>
+          </tr></thead>
+          <tbody>${daftar.map((item, i) => barisDetail(item, i + 1)).join("")}</tbody>
+        </table>
+      </div>`;
+  }
+
+  const area = document.getElementById("areaCetak");
   area.innerHTML = `
     <div class="print-page">
-
       <div class="kop-surat">
         <h2>${escapeHTML(IDENTITAS_SEKOLAH.nama)}</h2>
         <h3>HASIL ASESMEN SUMATIF AKHIR JENJANG</h3>
@@ -1058,78 +1193,38 @@ function lihatHasil(indeks) {
       </div>
 
       <div class="judul-cetak">
-        <h3>DAFTAR HASIL UJIAN</h3>
-        <p>Mata Pelajaran ${escapeHTML(mapel)}</p>
+        <h3>LEMBAR HASIL ASESMEN</h3>
+        <p>Mata Pelajaran: <strong>${escapeHTML(mapel)}</strong></p>
       </div>
 
       <table class="identitas">
-        <tr>
-          <td width="140">Nama Peserta Didik</td>
-          <td width="10">:</td>
-          <td><strong>${escapeHTML(siswa.nama)}</strong></td>
-        </tr>
-
-        <tr>
-          <td>ID Peserta Didik</td>
-          <td>:</td>
-          <td>${escapeHTML(siswa.id)}</td>
-        </tr>
-
-        <tr>
-          <td>Kelas</td>
-          <td>:</td>
-          <td>${escapeHTML(sesi.nama_kelas || sesi.id_kelas || "-")}</td>
-        </tr>
+        <tr><td width="145">Nama Peserta Didik</td><td width="10">:</td><td><strong>${escapeHTML(siswa.nama)}</strong></td></tr>
+        <tr><td>ID Peserta Didik</td><td>:</td><td>${escapeHTML(siswa.id)}</td></tr>
+        <tr><td>Kelas</td><td>:</td><td>${escapeHTML(sesi.nama_kelas || sesi.id_kelas || "-")}</td></tr>
+        <tr><td>Status Ujian</td><td>:</td><td><strong>SELESAI</strong></td></tr>
       </table>
 
-      <table class="hasil-table">
-        <thead>
-          <tr>
-            <th width="60">No.</th>
-            <th>Mata Pelajaran</th>
-            <th width="130">Nilai</th>
-            <th width="160">Status</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          <tr>
-            <td style="text-align:center">1</td>
-            <td>${escapeHTML(mapel)}</td>
-            <td class="nilai-angka">${escapeHTML(nilaiTampil)}</td>
-            <td style="text-align:center">
-              ${escapeHTML(keterangan)}
-            </td>
-          </tr>
-        </tbody>
+      <div class="judul-bagian-soal">RINGKASAN NILAI</div>
+      <table class="nilai-ringkas">
+        <tr><td style="width:35%"><strong>Nilai Asesmen</strong></td><td class="nilai-angka">${escapeHTML(nilaiTampil)}</td></tr>
       </table>
 
-      <p style="margin-top:15px">
-        Keterangan: Nilai ditampilkan apabila peserta didik
-        telah menyelesaikan ujian.
-      </p>
+      ${tabelBagian("I", "I. KERJAKAN SOAL CAMPURAN SESUAI PETUNJUK PADA SETIAP NOMOR.")}
+      ${tabelBagian("II", "II. LENGKAPILAH KALIMAT RUMPANG BERIKUT DENGAN JAWABAN YANG TEPAT.")}
+
+      <p class="catatan-detail">Keterangan: BENAR ditampilkan dengan warna hijau tua dan SALAH dengan warna merah tua. Penilaian jawaban dibandingkan dengan kunci jawaban pada Master mata pelajaran.</p>
 
       <table class="ttd">
         <tr>
-          <td>
-            Mengetahui,<br>
-            Kepala Sekolah
-            <div class="nama">
-              ${escapeHTML(IDENTITAS_SEKOLAH.kepala)}
-            </div>
+          <td>Mengetahui,<br>Kepala Sekolah
+            <div class="nama">${escapeHTML(IDENTITAS_SEKOLAH.kepala)}</div>
             NIP. ${escapeHTML(IDENTITAS_SEKOLAH.nipKepala)}
           </td>
-
-          <td>
-            Ranuklindungan, ${escapeHTML(tanggal)}<br>
-            Guru Kelas
-            <div class="nama">
-              ${escapeHTML(sesi.nama_guru || "........................")}
-            </div>
+          <td>Ranuklindungan, ${escapeHTML(tanggal)}<br>Guru Kelas
+            <div class="nama">${escapeHTML(sesi.nama_guru || "........................")}</div>
           </td>
         </tr>
       </table>
-
     </div>
   `;
 
