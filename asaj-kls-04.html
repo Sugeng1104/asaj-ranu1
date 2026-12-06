@@ -46,7 +46,9 @@
                         <option value="PANCASILA">PANCASILA</option>
                         <option value="BAHASA INDONESIA">BAHASA INDONESIA</option>
                         <option value="MATEMATIKA">MATEMATIKA</option>
-                        <option value="AGAMA">AGAMA</option><option value="IPAS">IPAS</option>
+                        <option value="AGAMA">AGAMA</option>
+                        <option value="BTQ">BTQ</option>
+                        <option value="IPAS">IPAS</option>
                         <option value="BAHASA INGGRIS">BAHASA INGGRIS</option>
                         <option value="BAHASA JAWA">BAHASA JAWA</option>
                     </select>
@@ -483,7 +485,7 @@
             const areaPg = document.getElementById("wrapper-opsi-pg");
             const areaIsian = document.getElementById("wrapper-opsi-isian");
             const inputIsian = document.getElementById("input-isian-siswa");
-            aturKeyboardArabSiswa(inputIsian, mapelPilihanSiswa === 'AGAMA' && ['ISIAN SINGKAT','ISIAN'].includes(itemSoal.jenis_soal));
+            aturKeyboardArabSiswa(inputIsian, ['AGAMA','BTQ'].includes(mapelPilihanSiswa) && ['ISIAN SINGKAT','ISIAN'].includes(itemSoal.jenis_soal));
 
             document.getElementById('wrapper-match').classList.add('hidden');
             document.getElementById('jenis-petunjuk').textContent = '';
