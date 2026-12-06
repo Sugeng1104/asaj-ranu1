@@ -243,6 +243,15 @@
       text-align: center;
     }
 
+    .button-share {
+      background: #0d9488;
+      color: #fff;
+    }
+
+    .button-share:hover {
+      background: #0f766e;
+    }
+
     .empty {
       padding: 30px !important;
       text-align: center;
@@ -548,12 +557,13 @@
           <th>Nama Siswa</th>
           <th>Mata Pelajaran</th>
           <th class="aksi">Aksi</th>
+          <th class="aksi">Berbagi</th>
         </tr>
       </thead>
 
       <tbody id="tabelSiswa">
         <tr>
-          <td colspan="4" class="empty">
+          <td colspan="5" class="empty">
             Memuat data siswa...
           </td>
         </tr>
@@ -563,9 +573,10 @@
 
   <div class="footer-note">
     Pilih mata pelajaran pada setiap siswa, kemudian tekan tombol
-    <b>Cetak</b> untuk mencetak hasil ASAJ siswa tersebut.
-    Nilai yang ditampilkan hanya nilai dengan status ujian
-    <b>SELESAI</b>.
+    <b>Cetak</b> untuk mencetak hasil ASAJ atau <b>Bagikan</b> untuk
+    menyalin tautan pribadi. Murid harus memasukkan Token yang tercatat
+    pada sheet Data_Siswa. Nilai yang ditampilkan hanya nilai dengan
+    status ujian <b>SELESAI</b>.
   </div>
 
 </div>
@@ -581,6 +592,8 @@
 const API_URL = "https://script.google.com/macros/s/AKfycby1d75IOwFRp9pOlaI0vBkFboD0uY7pezfJWi4svaZ8FUV9S58twGN7NrAY_9Xeqj2T1g/exec";
 
 const SESSION_KEY = "asaj_admin_session";
+const HALAMAN_HASIL_MURID_URL =
+  "https://sugeng1104.github.io/asaj-ranu1/hasil-murid.html";
 
 const MAPEL = [
   "Agama",
@@ -597,7 +610,7 @@ const IDENTITAS_SEKOLAH = {
   nama: "SDN RANUKLINDUNGAN I",
   tahun: "2026/2027",
   kepala: "Sutriono, S.Pd.",
- 
+  
 };
 
 /* =====================================================
@@ -652,7 +665,7 @@ async function periksaSesi() {
 
       document.getElementById("tabelSiswa").innerHTML = `
         <tr>
-          <td colspan="4" class="empty">
+          <td colspan="5" class="empty">
             Sesi login tidak ditemukan.
           </td>
         </tr>
@@ -697,7 +710,7 @@ function kosongkanData(pesan) {
   document.getElementById("jumlahSiswa").textContent = "0";
   document.getElementById("jumlahNilai").textContent = "0";
   const tbody = document.getElementById("tabelSiswa");
-  if (tbody) tbody.innerHTML = `<tr><td colspan="4" class="empty">${escapeHTML(pesan || "Data belum ditarik.")}</td></tr>`;
+  if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="empty">${escapeHTML(pesan || "Data belum ditarik.")}</td></tr>`;
 }
 
 async function tarikData() {
@@ -787,7 +800,7 @@ async function muatData(mode = jenisDataAktif) {
 
   document.getElementById("tabelSiswa").innerHTML = `
     <tr>
-      <td colspan="4" class="empty">Memuat data...</td>
+      <td colspan="5" class="empty">Memuat data...</td>
     </tr>
   `;
 
@@ -877,7 +890,7 @@ async function muatData(mode = jenisDataAktif) {
 
     document.getElementById("tabelSiswa").innerHTML = `
       <tr>
-        <td colspan="4" class="empty">
+        <td colspan="5" class="empty">
           Data gagal dimuat. Periksa koneksi atau URL Web App.
         </td>
       </tr>
@@ -1110,7 +1123,7 @@ function tampilkanSiswa() {
   if (hasilFilter.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="4" class="empty">
+        <td colspan="5" class="empty">
           ${
             daftarSiswa.length === 0
               ? "Belum ada data siswa pada arsip tahun pelajaran ini."
@@ -1157,9 +1170,64 @@ function tampilkanSiswa() {
             Cetak
           </button>
         </td>
+
+        <td class="aksi">
+          <button
+            type="button"
+            class="button button-share"
+            onclick="bagikanHasil(${indeksAsli})"
+          >
+            Bagikan
+          </button>
+        </td>
       </tr>
     `;
   }).join("");
+}
+
+
+/* =====================================================
+   MEMBAGIKAN TAUTAN HASIL UJIAN MURID
+===================================================== */
+
+async function bagikanHasil(indeks) {
+  const siswa = daftarSiswa[indeks];
+
+  if (!siswa || !siswa.id) {
+    alert("Data siswa tidak ditemukan.");
+    return;
+  }
+
+  const tautan = HALAMAN_HASIL_MURID_URL +
+    "?id_siswa=" + encodeURIComponent(siswa.id);
+
+  const teksBagikan =
+    "Hasil ujian ASAJ " + siswa.nama +
+    ". Silakan buka tautan berikut dan masukkan Token pribadi:";
+
+  try {
+    if (navigator.share) {
+      await navigator.share({
+        title: "Hasil Ujian ASAJ",
+        text: teksBagikan,
+        url: tautan
+      });
+      tampilkanPesan("Tautan hasil untuk " + siswa.nama + " siap dibagikan.", "success");
+      return;
+    }
+
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(tautan);
+      tampilkanPesan("Tautan hasil " + siswa.nama + " berhasil disalin. Kirim tautan tersebut kepada murid.", "success");
+      return;
+    }
+
+    window.prompt("Salin tautan hasil untuk " + siswa.nama + ":", tautan);
+  } catch (error) {
+    if (error && error.name === "AbortError") return;
+    console.error("Gagal membagikan tautan:", error);
+    window.prompt("Salin tautan hasil untuk " + siswa.nama + ":", tautan);
+  }
 }
 
 /* =====================================================
@@ -1315,7 +1383,7 @@ function lihatHasil(indeks) {
         <tr>
           <td>Mengetahui,<br>Kepala Sekolah
             <div class="nama">${escapeHTML(IDENTITAS_SEKOLAH.kepala)}</div>
-            
+           
           </td>
           <td>Ranuklindungan, ${escapeHTML(tanggal)}<br>Guru Kelas
             <div class="nama">${escapeHTML(sesi.nama_guru || "........................")}</div>
