@@ -16,7 +16,9 @@
   --bg: #f4f7f5;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -67,6 +69,11 @@ button {
   font-weight: 600;
 }
 
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
 .btn-white {
   background: white;
   color: var(--green-dark);
@@ -85,11 +92,6 @@ button {
 .btn-light {
   background: #edf2ee;
   color: #34443a;
-}
-
-button:disabled {
-  opacity: .5;
-  cursor: not-allowed;
 }
 
 .container {
@@ -112,6 +114,8 @@ button:disabled {
   color: var(--muted);
   margin: 0;
 }
+
+/* INFORMASI GURU */
 
 .info-grid {
   display: grid;
@@ -139,6 +143,8 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+/* PANEL */
+
 .panel {
   background: white;
   border: 1px solid var(--border);
@@ -165,16 +171,20 @@ button:disabled {
   padding: 20px;
 }
 
+/* FILTER PENCARIAN 1/3 */
+
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   align-items: end;
+  margin-bottom: 18px;
 }
 
 .field {
-  flex: 1;
-  min-width: 200px;
+  flex: 0 0 33.333%;
+  max-width: 33.333%;
+  min-width: 220px;
 }
 
 .field label {
@@ -184,14 +194,19 @@ button:disabled {
   margin-bottom: 7px;
 }
 
-.field input, .field select {
+.field input,
+.field select,
+.mapel-select {
   width: 100%;
-  padding: 11px;
+  padding: 10px;
   border: 1px solid #ccd6cf;
   border-radius: 7px;
   font-size: 13px;
   background: white;
+  color: var(--text);
 }
+
+/* TABEL */
 
 .table-wrap {
   overflow-x: auto;
@@ -201,10 +216,11 @@ table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
-  min-width: 700px;
+  min-width: 750px;
 }
 
-th, td {
+th,
+td {
   border: 1px solid #222;
   padding: 10px;
   text-align: left;
@@ -217,7 +233,15 @@ th {
   text-align: center;
 }
 
-td.center { text-align: center; }
+td.center {
+  text-align: center;
+}
+
+.mapel-select {
+  min-width: 155px;
+  padding: 8px;
+  border-radius: 6px;
+}
 
 .status {
   display: inline-block;
@@ -233,6 +257,8 @@ td.center { text-align: center; }
   background: #f1f1f1;
   color: #777;
 }
+
+/* PESAN */
 
 .message {
   padding: 13px;
@@ -266,6 +292,8 @@ td.center { text-align: center; }
   color: var(--muted);
   font-size: 13px;
 }
+
+/* LAPORAN */
 
 .report {
   display: none;
@@ -306,7 +334,8 @@ td.center { text-align: center; }
   min-width: 0;
 }
 
-.report-table th, .report-table td {
+.report-table th,
+.report-table td {
   padding: 11px;
 }
 
@@ -355,6 +384,8 @@ td.center { text-align: center; }
   height: 65px;
 }
 
+/* RESPONSIVE */
+
 @media(max-width:650px) {
   .header-inner {
     align-items: flex-start;
@@ -365,6 +396,11 @@ td.center { text-align: center; }
     grid-template-columns: 1fr;
   }
 
+  .field {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
   .student-info {
     grid-template-columns: 1fr;
   }
@@ -372,7 +408,17 @@ td.center { text-align: center; }
   .panel-body {
     padding: 13px;
   }
+
+  .signature {
+    gap: 15px;
+  }
+
+  .signature div {
+    width: 48%;
+  }
 }
+
+/* CETAK A4 */
 
 @media print {
   @page {
@@ -385,9 +431,13 @@ td.center { text-align: center; }
     color: black;
   }
 
-  header, .container > .welcome,
-  .info-grid, #listPanel, #message,
-  .no-print, .panel-title {
+  header,
+  .container > .welcome,
+  .info-grid,
+  #listPanel,
+  #message,
+  .no-print,
+  .panel-title {
     display: none !important;
   }
 
@@ -401,14 +451,27 @@ td.center { text-align: center; }
     display: block !important;
     border: none;
     margin: 0;
+    overflow: visible;
+  }
+
+  #reportPanel .panel-body {
+    padding: 0;
   }
 
   #reportContent {
     display: block !important;
   }
 
+  .report {
+    display: block !important;
+  }
+
   .report-head {
     display: block !important;
+  }
+
+  .table-wrap {
+    overflow: visible;
   }
 
   table {
@@ -418,24 +481,32 @@ td.center { text-align: center; }
     border-collapse: collapse;
   }
 
-  th, td {
+  th,
+  td {
     border: 1px solid black !important;
     padding: 8px;
     color: black !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
   }
 
   th {
     background: #d9eadf !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .signature {
     break-inside: avoid;
   }
 
-  .report {
-    display: block !important;
+  .status {
+    background: transparent !important;
+    color: black !important;
+    border: none;
+    padding: 0;
+  }
+
+  .average {
+    break-inside: avoid;
   }
 }
 </style>
@@ -449,9 +520,15 @@ td.center { text-align: center; }
       <h1>ASAJ | Cetak Hasil Ujian</h1>
       <p>Administrasi Asesmen Sumatif Akhir Jenjang</p>
     </div>
+
     <div class="header-actions">
-      <button class="btn-white" onclick="kembali()">← Dashboard</button>
-      <button class="btn-white" onclick="muatData()">↻ Muat Ulang</button>
+      <button class="btn-white" onclick="kembali()">
+        ← Dashboard
+      </button>
+
+      <button class="btn-white" onclick="muatData()">
+        ↻ Muat Ulang
+      </button>
     </div>
   </div>
 </header>
@@ -460,7 +537,10 @@ td.center { text-align: center; }
 
   <div class="welcome">
     <h2>Daftar Hasil Ujian Siswa</h2>
-    <p>Menampilkan hasil ujian siswa sesuai kelas akun guru.</p>
+    <p>
+      Pilih mata pelajaran pada setiap siswa untuk melihat
+      dan mencetak hasil ujian.
+    </p>
   </div>
 
   <div class="info-grid">
@@ -468,10 +548,12 @@ td.center { text-align: center; }
       <small>Nama Guru</small>
       <strong id="namaGuru">-</strong>
     </div>
+
     <div class="info-card">
       <small>Kelas</small>
       <strong id="namaKelas">-</strong>
     </div>
+
     <div class="info-card">
       <small>Jumlah Siswa</small>
       <strong id="jumlahSiswa">0</strong>
@@ -480,17 +562,24 @@ td.center { text-align: center; }
 
   <div id="message" class="message"></div>
 
+  <!-- DAFTAR SISWA -->
+
   <section class="panel" id="listPanel">
+
     <div class="panel-title">
       <h3>Data Siswa dan Hasil Ujian</h3>
       <span class="status">KELAS AKTIF</span>
     </div>
 
     <div class="panel-body">
-      <div class="filters" style="margin-bottom:18px">
+
+      <div class="filters">
         <div class="field">
           <label for="cariNama">Cari Nama Siswa</label>
-          <input id="cariNama" type="search"
+
+          <input
+            id="cariNama"
+            type="search"
             placeholder="Ketik nama siswa..."
             oninput="tampilkanSiswa()">
         </div>
@@ -508,27 +597,45 @@ td.center { text-align: center; }
               <th style="width:100px">Cetak</th>
             </tr>
           </thead>
+
           <tbody id="tabelSiswa">
             <tr>
-              <td colspan="6" class="empty">Memuat data siswa...</td>
+              <td colspan="6" class="empty">
+                Memuat data siswa...
+              </td>
             </tr>
           </tbody>
         </table>
       </div>
+
     </div>
   </section>
 
-  <section class="panel" id="reportPanel" style="display:none">
+  <!-- LAPORAN HASIL UJIAN -->
+
+  <section
+    class="panel"
+    id="reportPanel"
+    style="display:none">
+
     <div class="panel-title no-print">
       <h3>Pratinjau Hasil Ujian</h3>
+
       <div class="header-actions">
-        <button class="btn-light" onclick="tutupLaporan()">← Kembali</button>
-        <button class="btn-green" onclick="cetakLaporan()">Cetak A4</button>
+        <button class="btn-light" onclick="tutupLaporan()">
+          ← Kembali
+        </button>
+
+        <button class="btn-green" onclick="cetakLaporan()">
+          Cetak A4
+        </button>
       </div>
     </div>
 
     <div class="panel-body">
+
       <div id="reportContent" class="report">
+
         <div class="report-head">
           <h2>Hasil Asesmen Sumatif Akhir Jenjang</h2>
           <p>SDN RANUKLINDUNGAN I</p>
@@ -536,10 +643,25 @@ td.center { text-align: center; }
         </div>
 
         <div class="student-info">
-          <div><b>Nama Siswa:</b> <span id="rNama">-</span></div>
-          <div><b>Kelas:</b> <span id="rKelas">-</span></div>
-          <div><b>ID Siswa:</b> <span id="rId">-</span></div>
-          <div><b>Nama Guru:</b> <span id="rGuru">-</span></div>
+          <div>
+            <b>Nama Siswa:</b>
+            <span id="rNama">-</span>
+          </div>
+
+          <div>
+            <b>Kelas:</b>
+            <span id="rKelas">-</span>
+          </div>
+
+          <div>
+            <b>ID Siswa:</b>
+            <span id="rId">-</span>
+          </div>
+
+          <div>
+            <b>Nama Guru:</b>
+            <span id="rGuru">-</span>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -552,50 +674,69 @@ td.center { text-align: center; }
                 <th style="width:130px">Status</th>
               </tr>
             </thead>
+
             <tbody id="tabelNilai"></tbody>
           </table>
         </div>
 
         <div class="average">
           <div>
-            Rata-rata Nilai
+            Nilai Mata Pelajaran
             <strong id="rRata">-</strong>
           </div>
         </div>
 
         <p class="report-note">
-          Keterangan: Nilai hanya menampilkan hasil ujian dengan status
-          SELESAI. Tanda (—) menunjukkan siswa belum menyelesaikan ujian
-          mata pelajaran tersebut. Rata-rata dihitung dari mata pelajaran
-          yang telah selesai.
+          Keterangan: Nilai hanya menampilkan hasil ujian
+          dengan status SELESAI. Tanda (—) menunjukkan
+          siswa belum menyelesaikan ujian mata pelajaran
+          tersebut.
         </p>
 
         <div class="signature">
+
           <div>
-            Mengetahui,<br>Kepala Sekolah
+            Mengetahui,<br>
+            Kepala Sekolah
+
             <div class="space"></div>
+
             <b><u>Sutriono, S.Pd.</u></b><br>
             NIP. 196706091993041001
           </div>
+
           <div>
             Guru Kelas
+
             <div class="space"></div>
+
             <b><u id="rTtdGuru">-</u></b>
           </div>
+
         </div>
+
       </div>
+
     </div>
   </section>
 
 </div>
 
 <script>
+
 /* =====================================================
-   KONFIGURASI
+   1. KONFIGURASI
    ===================================================== */
 
-// Ganti dengan URL Web App Google Apps Script ASAJ
+// MASUKKAN URL WEB APP GOOGLE APPS SCRIPT
+
 const API_URL = "https://script.google.com/macros/s/AKfycby1d75IOwFRp9pOlaI0vBkFboD0uY7pezfJWi4svaZ8FUV9S58twGN7NrAY_9Xeqj2T1g/exec";
+
+// SESSION LOGIN
+
+const STORAGE_KEY = "asaj_admin_session";
+
+// DAFTAR MATA PELAJARAN
 
 const MAPEL = [
   "Agama",
@@ -608,21 +749,21 @@ const MAPEL = [
   "BTQ"
 ];
 
-const STORAGE_KEY = "asaj_admin_session";
-
 let sesi = null;
 let daftarSiswa = [];
 let dataNilai = [];
 let siswaTerpilih = null;
+let mapelTerpilih = null;
 
 
 /* =====================================================
-   INISIALISASI DAN SESSION
+   2. SESSION
    ===================================================== */
 
 function bacaSesi() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
+
     if (!raw) return null;
 
     const data = JSON.parse(raw);
@@ -630,35 +771,51 @@ function bacaSesi() {
     if (!data.id_kelas) return null;
 
     return data;
-  } catch (e) {
+
+  } catch (error) {
     return null;
   }
 }
+
 
 function kembali() {
   window.location.href = "admin-asaj.html";
 }
 
+
+/* =====================================================
+   3. PESAN
+   ===================================================== */
+
 function tampilPesan(teks, jenis = "info") {
   const el = document.getElementById("message");
+
   el.textContent = teks;
   el.className = "message " + jenis;
 }
 
+
 function hilangkanPesan() {
   const el = document.getElementById("message");
+
   el.textContent = "";
   el.className = "message";
 }
 
 
 /* =====================================================
-   KOMUNIKASI API
+   4. KOMUNIKASI API
    ===================================================== */
 
 async function panggilAPI(action, params = {}) {
-  if (!API_URL || API_URL.includes("GANTI_DENGAN")) {
-    throw new Error("URL Web App ASAJ belum dikonfigurasi.");
+
+  if (
+    !API_URL ||
+    API_URL.includes("GANTI_DENGAN")
+  ) {
+    throw new Error(
+      "URL Web App ASAJ belum dikonfigurasi."
+    );
   }
 
   const query = new URLSearchParams({
@@ -666,19 +823,32 @@ async function panggilAPI(action, params = {}) {
     ...params
   });
 
-  const response = await fetch(API_URL + "?" + query.toString(), {
-    method: "GET",
-    redirect: "follow"
-  });
+  const response = await fetch(
+    API_URL + "?" + query.toString(),
+    {
+      method: "GET",
+      redirect: "follow"
+    }
+  );
 
   if (!response.ok) {
-    throw new Error("Gagal menghubungi server: HTTP " + response.status);
+    throw new Error(
+      "Gagal menghubungi server: HTTP " +
+      response.status
+    );
   }
 
   const result = await response.json();
 
-  if (result.success === false || result.status === "error") {
-    throw new Error(result.message || result.error || "Server gagal memproses data.");
+  if (
+    result.success === false ||
+    result.status === "error"
+  ) {
+    throw new Error(
+      result.message ||
+      result.error ||
+      "Server gagal memproses data."
+    );
   }
 
   return result;
@@ -686,116 +856,225 @@ async function panggilAPI(action, params = {}) {
 
 
 /* =====================================================
-   NORMALISASI DATA
+   5. NORMALISASI DATA
    ===================================================== */
 
 function ambilArray(obj, kandidat) {
+
   if (Array.isArray(obj)) return obj;
 
   for (const key of kandidat) {
-    if (Array.isArray(obj?.[key])) return obj[key];
-    if (Array.isArray(obj?.data?.[key])) return obj.data[key];
+
+    if (Array.isArray(obj?.[key])) {
+      return obj[key];
+    }
+
+    if (Array.isArray(obj?.data?.[key])) {
+      return obj.data[key];
+    }
   }
 
-  if (Array.isArray(obj?.data)) return obj.data;
+  if (Array.isArray(obj?.data)) {
+    return obj.data;
+  }
 
   return [];
 }
 
+
 function ambil(obj, keys) {
+
   for (const key of keys) {
-    if (obj?.[key] !== undefined && obj[key] !== null) {
+
+    if (
+      obj?.[key] !== undefined &&
+      obj[key] !== null
+    ) {
       return obj[key];
     }
   }
+
   return "";
 }
 
+
 function normalisasiSiswa(data) {
+
   return {
-    id: String(ambil(data, [
-      "id_siswa", "ID_Siswa", "nis", "NIS", "id", "ID"
-    ])),
-    kelas: String(ambil(data, [
-      "id_kelas", "ID_Kelas", "kelas_id"
-    ])),
-    nama: String(ambil(data, [
-      "nama_siswa", "Nama_Siswa", "nama", "Nama", "nama_murid"
-    ]))
+    id: String(
+      ambil(data, [
+        "id_siswa",
+        "ID_Siswa",
+        "nis",
+        "NIS",
+        "id",
+        "ID"
+      ])
+    ),
+
+    kelas: String(
+      ambil(data, [
+        "id_kelas",
+        "ID_Kelas",
+        "kelas_id"
+      ])
+    ),
+
+    nama: String(
+      ambil(data, [
+        "nama_siswa",
+        "Nama_Siswa",
+        "nama",
+        "Nama",
+        "nama_murid"
+      ])
+    )
   };
 }
+
 
 function normalisasiNilai(data) {
+
   return {
-    id: String(ambil(data, [
-      "id_siswa", "ID_Siswa", "nis", "NIS"
-    ])),
-    mapel: String(ambil(data, [
-      "mata_pelajaran", "mapel", "nama_mapel", "Mata_Pelajaran"
-    ])),
+    id: String(
+      ambil(data, [
+        "id_siswa",
+        "ID_Siswa",
+        "nis",
+        "NIS"
+      ])
+    ),
+
+    mapel: String(
+      ambil(data, [
+        "mata_pelajaran",
+        "mapel",
+        "nama_mapel",
+        "Mata_Pelajaran"
+      ])
+    ),
+
     nilai: ambil(data, [
-      "nilai", "nilai_akhir", "skor", "Nilai", "total_nilai"
+      "nilai",
+      "nilai_akhir",
+      "skor",
+      "Nilai",
+      "total_nilai"
     ]),
-    status: String(ambil(data, [
-      "status", "status_ujian", "Status"
-    ])).trim().toUpperCase()
+
+    status: String(
+      ambil(data, [
+        "status",
+        "status_ujian",
+        "Status"
+      ])
+    ).trim().toUpperCase()
   };
-}
-
-function cocokMapel(a, b) {
-  const bersihkan = s => String(s || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-
-  const x = bersihkan(a);
-  const y = bersihkan(b);
-
-  if (x === y) return true;
-
-  const alias = {
-    "agama": ["pai", "pendidikanagamaislam", "agamaislam"],
-    "pancasila": ["pendidikanpancasila", "ppkn"],
-    "bahasaindonesia": ["bindonesia"],
-    "bahasajawa": ["bjawa"],
-    "bahasainggris": ["binggris"],
-    "ipas": ["ilmupengetahuanalamdansosial"]
-  };
-
-  return (alias[x] || []).includes(y) ||
-         (alias[y] || []).includes(x);
 }
 
 
 /* =====================================================
-   MEMUAT DATA SISWA DAN NILAI
+   6. PENCOCOKAN MATA PELAJARAN
+   ===================================================== */
+
+function normalisasiMapel(teks) {
+
+  return String(teks || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+
+function cocokMapel(a, b) {
+
+  const x = normalisasiMapel(a);
+  const y = normalisasiMapel(b);
+
+  if (x === y) return true;
+
+  const alias = {
+    agama: [
+      "pai",
+      "pendidikanagamaislam",
+      "agamaislam"
+    ],
+
+    pancasila: [
+      "pendidikanpancasila",
+      "ppkn"
+    ],
+
+    bahasaindonesia: [
+      "bindonesia"
+    ],
+
+    bahasajawa: [
+      "bjawa"
+    ],
+
+    bahasainggris: [
+      "binggris"
+    ],
+
+    ipas: [
+      "ilmupengetahuanalamdansosial"
+    ]
+  };
+
+  return (
+    (alias[x] || []).includes(y) ||
+    (alias[y] || []).includes(x)
+  );
+}
+
+
+/* =====================================================
+   7. MEMUAT DATA SISWA DAN NILAI
    ===================================================== */
 
 async function muatData() {
+
   hilangkanPesan();
 
   document.getElementById("tabelSiswa").innerHTML =
-    '<tr><td colspan="6" class="empty">Memuat data...</td></tr>';
+    `<tr>
+      <td colspan="6" class="empty">
+        Memuat data siswa...
+      </td>
+    </tr>`;
 
   try {
-    // Endpoint rekap kelas yang disediakan backend ASAJ.
-    const hasil = await panggilAPI("dashboardRekapASAJ", {
-      kelas: sesi.id_kelas
-    });
 
-    daftarSiswa = ambilArray(hasil, [
-      "siswa", "daftarSiswa", "dataSiswa", "students"
-    ]).map(normalisasiSiswa);
+    const hasil = await panggilAPI(
+      "dashboardRekapASAJ",
+      {
+        kelas: sesi.id_kelas
+      }
+    );
 
-    dataNilai = ambilArray(hasil, [
-      "nilai", "dataNilai", "rekapNilai", "hasilUjian", "scores"
-    ]).map(normalisasiNilai);
+    daftarSiswa = ambilArray(
+      hasil,
+      [
+        "siswa",
+        "daftarSiswa",
+        "dataSiswa",
+        "students"
+      ]
+    ).map(normalisasiSiswa);
 
-    // Jika backend mengembalikan struktur bertingkat.
-    if (!daftarSiswa.length && hasil.data?.siswa) {
-      daftarSiswa = hasil.data.siswa.map(normalisasiSiswa);
-    }
+    dataNilai = ambilArray(
+      hasil,
+      [
+        "nilai",
+        "dataNilai",
+        "rekapNilai",
+        "hasilUjian",
+        "scores"
+      ]
+    ).map(normalisasiNilai);
 
-    // Batasi hanya siswa pada kelas akun guru.
+    // Pastikan siswa berasal dari kelas akun guru.
+
     daftarSiswa = daftarSiswa.filter(s =>
       String(s.kelas) === String(sesi.id_kelas)
     );
@@ -806,15 +1085,20 @@ async function muatData() {
     tampilkanSiswa();
 
     tampilPesan(
-      "Data siswa berhasil dimuat. Hasil ujian yang ditampilkan hanya yang berstatus SELESAI.",
+      "Data siswa berhasil dimuat. Silakan pilih mata pelajaran.",
       "success"
     );
 
   } catch (error) {
+
     console.error(error);
 
     document.getElementById("tabelSiswa").innerHTML =
-      '<tr><td colspan="6" class="empty">Data gagal dimuat.</td></tr>';
+      `<tr>
+        <td colspan="6" class="empty">
+          Data gagal dimuat.
+        </td>
+      </tr>`;
 
     tampilPesan(error.message, "error");
   }
@@ -822,161 +1106,314 @@ async function muatData() {
 
 
 /* =====================================================
-   TABEL SISWA
+   8. TABEL SISWA
    ===================================================== */
 
 function tampilkanSiswa() {
+
   const tbody = document.getElementById("tabelSiswa");
-  const cari = document.getElementById("cariNama").value
-    .trim().toLowerCase();
+
+  const cari = document.getElementById("cariNama")
+    .value
+    .trim()
+    .toLowerCase();
 
   const hasil = daftarSiswa.filter(s =>
     s.nama.toLowerCase().includes(cari)
   );
 
   if (!hasil.length) {
+
     tbody.innerHTML =
-      '<tr><td colspan="6" class="empty">Tidak ada siswa ditemukan.</td></tr>';
+      `<tr>
+        <td colspan="6" class="empty">
+          Tidak ada siswa ditemukan.
+        </td>
+      </tr>`;
+
     return;
   }
 
-  tbody.innerHTML = hasil.map((s, i) => `
-    <tr>
-      <td class="center">${i + 1}</td>
-      <td>${escapeHTML(s.id)}</td>
-      <td>${escapeHTML(s.kelas)}</td>
-      <td><b>${escapeHTML(s.nama)}</b></td>
-      <td class="center">8 Mata Pelajaran</td>
-      <td class="center">
-        <button class="btn-green"
-          onclick="lihatHasil('${escapeJS(s.id)}')">
-          Cetak
-        </button>
-      </td>
-    </tr>
-  `).join("");
+  tbody.innerHTML = hasil.map((s, i) => {
+
+    const options = MAPEL.map(m => `
+      <option value="${escapeHTML(m)}">
+        ${escapeHTML(m)}
+      </option>
+    `).join("");
+
+    return `
+      <tr>
+
+        <td class="center">
+          ${i + 1}
+        </td>
+
+        <td>
+          ${escapeHTML(s.id)}
+        </td>
+
+        <td>
+          ${escapeHTML(s.kelas)}
+        </td>
+
+        <td>
+          <b>${escapeHTML(s.nama)}</b>
+        </td>
+
+        <td>
+          <select
+            class="mapel-select"
+            id="mapel_${escapeHTML(s.id)}">
+
+            <option value="">
+              -- Pilih Mata Pelajaran --
+            </option>
+
+            ${options}
+
+          </select>
+        </td>
+
+        <td class="center">
+
+          <button
+            class="btn-green"
+            onclick="lihatHasil('${escapeJS(s.id)}')">
+
+            Cetak
+
+          </button>
+
+        </td>
+
+      </tr>
+    `;
+
+  }).join("");
 }
 
 
 /* =====================================================
-   MEMBUAT LAPORAN HASIL SISWA
+   9. MENCARI NILAI SISWA
    ===================================================== */
 
 function cariNilai(idSiswa, mapel) {
+
   const cocok = dataNilai.filter(n =>
+
     String(n.id) === String(idSiswa) &&
+
     n.status === "SELESAI" &&
+
     cocokMapel(n.mapel, mapel)
+
   );
 
-  if (!cocok.length) return null;
+  if (!cocok.length) {
+    return null;
+  }
 
-  // Gunakan data terakhir yang dikembalikan backend.
   const hasil = cocok[cocok.length - 1];
 
-  return hasil.nilai !== "" && hasil.nilai !== null
-    ? hasil.nilai
+  return (
+    hasil.nilai !== "" &&
+    hasil.nilai !== null &&
+    Number.isFinite(Number(hasil.nilai))
+  )
+    ? Number(hasil.nilai)
     : null;
 }
 
+
+/* =====================================================
+   10. MENAMPILKAN HASIL UJIAN
+   ===================================================== */
+
 function lihatHasil(idSiswa) {
+
   const siswa = daftarSiswa.find(s =>
     String(s.id) === String(idSiswa)
   );
 
   if (!siswa) {
-    tampilPesan("Data siswa tidak ditemukan.", "error");
+
+    tampilPesan(
+      "Data siswa tidak ditemukan.",
+      "error"
+    );
+
+    return;
+  }
+
+  // Ambil pilihan mapel milik siswa yang dipilih.
+
+  const elemenMapel = document.getElementById(
+    "mapel_" + idSiswa
+  );
+
+  const pilihanMapel = elemenMapel
+    ? elemenMapel.value
+    : "";
+
+  if (!pilihanMapel) {
+
+    alert(
+      "Silakan pilih mata pelajaran terlebih dahulu."
+    );
+
     return;
   }
 
   siswaTerpilih = siswa;
+  mapelTerpilih = pilihanMapel;
 
-  document.getElementById("rNama").textContent = siswa.nama;
-  document.getElementById("rKelas").textContent = sesi.nama_kelas || siswa.kelas;
-  document.getElementById("rId").textContent = siswa.id;
-  document.getElementById("rGuru").textContent = sesi.nama_guru || "-";
-  document.getElementById("rTtdGuru").textContent = sesi.nama_guru || "-";
+  // Identitas siswa.
 
-  let total = 0;
-  let jumlahSelesai = 0;
+  document.getElementById("rNama").textContent =
+    siswa.nama;
 
-  const tbody = document.getElementById("tabelNilai");
+  document.getElementById("rKelas").textContent =
+    sesi.nama_kelas || siswa.kelas;
 
-  tbody.innerHTML = MAPEL.map((mapel, index) => {
-    const nilai = cariNilai(siswa.id, mapel);
-    const selesai = nilai !== null && nilai !== "";
+  document.getElementById("rId").textContent =
+    siswa.id;
 
-    if (selesai && Number.isFinite(Number(nilai))) {
-      total += Number(nilai);
-      jumlahSelesai++;
-    }
+  document.getElementById("rGuru").textContent =
+    sesi.nama_guru || "-";
 
-    return `
-      <tr>
-        <td class="center">${index + 1}</td>
-        <td>${escapeHTML(mapel)}</td>
-        <td class="center"><b>${selesai ? escapeHTML(nilai) : "—"}</b></td>
-        <td class="center">
-          <span class="status ${selesai ? "" : "status-empty"}">
-            ${selesai ? "SELESAI" : "BELUM SELESAI"}
-          </span>
-        </td>
-      </tr>
-    `;
-  }).join("");
+  document.getElementById("rTtdGuru").textContent =
+    sesi.nama_guru || "-";
 
-  const rata = jumlahSelesai
-    ? (total / jumlahSelesai).toFixed(2)
-    : "—";
+  // Ambil nilai mata pelajaran.
 
-  document.getElementById("rRata").textContent = rata;
+  const nilai = cariNilai(
+    siswa.id,
+    pilihanMapel
+  );
 
-  document.getElementById("listPanel").style.display = "none";
-  document.getElementById("reportPanel").style.display = "block";
-  document.getElementById("reportContent").style.display = "block";
+  const selesai =
+    nilai !== null && nilai !== "";
+
+  // Tampilkan satu mata pelajaran.
+
+  document.getElementById("tabelNilai").innerHTML = `
+
+    <tr>
+
+      <td class="center">1</td>
+
+      <td>
+        ${escapeHTML(pilihanMapel)}
+      </td>
+
+      <td class="center">
+        <b>${selesai ? nilai : "—"}</b>
+      </td>
+
+      <td class="center">
+
+        <span class="status ${
+          selesai ? "" : "status-empty"
+        }">
+
+          ${selesai ? "SELESAI" : "BELUM SELESAI"}
+
+        </span>
+
+      </td>
+
+    </tr>
+
+  `;
+
+  // Nilai pada laporan.
+
+  document.getElementById("rRata").textContent =
+    selesai ? nilai.toFixed(2) : "—";
+
+  // Ganti halaman ke pratinjau.
+
+  document.getElementById("listPanel").style.display =
+    "none";
+
+  document.getElementById("reportPanel").style.display =
+    "block";
+
+  document.getElementById("reportContent").style.display =
+    "block";
 
   hilangkanPesan();
 
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 }
 
 
 /* =====================================================
-   CETAK
+   11. CETAK LAPORAN
    ===================================================== */
 
 function cetakLaporan() {
-  if (!siswaTerpilih) {
-    tampilPesan("Pilih siswa terlebih dahulu.", "error");
+
+  if (!siswaTerpilih || !mapelTerpilih) {
+
+    tampilPesan(
+      "Pilih siswa dan mata pelajaran terlebih dahulu.",
+      "error"
+    );
+
     return;
   }
 
   window.print();
 }
 
+
+/* =====================================================
+   12. KEMBALI KE DAFTAR SISWA
+   ===================================================== */
+
 function tutupLaporan() {
-  document.getElementById("reportPanel").style.display = "none";
-  document.getElementById("listPanel").style.display = "block";
-  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  document.getElementById("reportPanel").style.display =
+    "none";
+
+  document.getElementById("listPanel").style.display =
+    "block";
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 }
 
 
 /* =====================================================
-   KEAMANAN TAMPILAN TEKS
+   13. PENGAMANAN TEKS HTML
    ===================================================== */
 
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
+
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]
+  );
 }
 
+
 function escapeJS(value) {
-  return String(value ?? "").replace(/\\/g, "\\\\")
+
+  return String(value ?? "")
+    .replace(/\\/g, "\\\\")
     .replace(/'/g, "\\'")
     .replace(/"/g, '\\"')
     .replace(/[\r\n]/g, " ");
@@ -984,14 +1421,19 @@ function escapeJS(value) {
 
 
 /* =====================================================
-   START
+   14. INISIALISASI
    ===================================================== */
 
 (function init() {
+
   sesi = bacaSesi();
 
   if (!sesi) {
-    window.location.replace("admin-asaj.html");
+
+    window.location.replace(
+      "admin-asaj.html"
+    );
+
     return;
   }
 
@@ -1002,7 +1444,9 @@ function escapeJS(value) {
     sesi.nama_kelas || sesi.id_kelas;
 
   muatData();
+
 })();
+
 </script>
 
 </body>
