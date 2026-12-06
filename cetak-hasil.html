@@ -608,6 +608,7 @@ let sesi = null;
 let daftarSiswa = [];
 let daftarNilai = [];
 let tahunDataAktif = "";
+let jenisDataAktif = "utama";
 let dataSedangDitampilkan = false;
 let prosesDataBerjalan = false;
 
@@ -639,7 +640,7 @@ function perbaruiLabelTahun() {
   document.getElementById("labelTahunPelajaran").textContent = "Tahun Pelajaran " + tahun;
 }
 
-function periksaSesi() {
+async function periksaSesi() {
   try {
     const dataSesi = localStorage.getItem(SESSION_KEY);
 
@@ -675,11 +676,8 @@ function periksaSesi() {
     document.getElementById("namaKelas").textContent =
       "Kelas: " + (sesi.nama_kelas || sesi.id_kelas || "-");
 
-    kosongkanData("Pilih tahun pelajaran, lalu tekan Tarik Data untuk menampilkan arsip.");
-    tampilkanPesan(
-      "Halaman siap. Pilih tahun pelajaran, lalu tekan Tarik Data untuk menampilkan arsip.",
-      "info"
-    );
+    kosongkanData("Sedang memuat data utama dari spreadsheet...");
+    await muatData("utama");
 
   } catch (error) {
     console.error("Kesalahan membaca sesi:", error);
@@ -710,6 +708,7 @@ async function tarikData() {
   const tahun = document.getElementById("tahunPelajaran").value;
   if (!tahun) return;
   tahunDataAktif = tahun;
+  jenisDataAktif = "arsip";
   IDENTITAS_SEKOLAH.tahun = tahun;
   dataSedangDitampilkan = true;
   await muatData();
@@ -767,17 +766,24 @@ document.addEventListener("visibilitychange", function() {
    MEMUAT DATA DARI API
 ===================================================== */
 
-async function muatData() {
+async function muatData(mode = jenisDataAktif) {
   if (!sesi || !sesi.id_kelas) {
     tampilkanPesan("Sesi kelas tidak tersedia.", "error");
     return;
   }
-  if (!dataSedangDitampilkan || !tahunDataAktif) {
+
+  const memuatDataUtama = mode === "utama";
+  if (!memuatDataUtama && (!dataSedangDitampilkan || !tahunDataAktif)) {
     tampilkanPesan("Belum ada arsip yang ditarik. Pilih tahun pelajaran lalu tekan Tarik Data.", "warning");
     return;
   }
 
-  tampilkanPesan("Memuat ulang arsip tahun pelajaran " + tahunDataAktif + "...", "info");
+  tampilkanPesan(
+    memuatDataUtama
+      ? "Memuat data utama dari spreadsheet..."
+      : "Memuat ulang arsip tahun pelajaran " + tahunDataAktif + "...",
+    "info"
+  );
 
   document.getElementById("tabelSiswa").innerHTML = `
     <tr>
@@ -786,12 +792,16 @@ async function muatData() {
   `;
 
   try {
-    const url =
-      API_URL +
-      "?action=dashboardArsipASAJ" +
-      "&tahun=" + encodeURIComponent(tahunDataAktif) +
-      "&kelas=" + encodeURIComponent(sesi.id_kelas) +
-      "&_=" + Date.now();
+    const url = memuatDataUtama
+      ? API_URL +
+        "?action=dashboardRekapASAJ" +
+        "&kelas=" + encodeURIComponent(sesi.id_kelas) +
+        "&_=" + Date.now()
+      : API_URL +
+        "?action=dashboardArsipASAJ" +
+        "&tahun=" + encodeURIComponent(tahunDataAktif) +
+        "&kelas=" + encodeURIComponent(sesi.id_kelas) +
+        "&_=" + Date.now();
 
     const response = await fetch(url, {
       method: "GET",
@@ -804,7 +814,6 @@ async function muatData() {
     }
 
     const hasil = await response.json();
-
     console.log("RESPONS API ASAJ:", hasil);
 
     if (hasil.success === false) {
@@ -817,24 +826,12 @@ async function muatData() {
 
     const dataSiswaMentah = ambilArray(
       hasil,
-      [
-        "siswa",
-        "daftarSiswa",
-        "dataSiswa",
-        "students",
-        "siswaData"
-      ]
+      ["siswa", "daftarSiswa", "dataSiswa", "students", "siswaData"]
     );
 
     const dataNilaiMentah = ambilArray(
       hasil,
-      [
-        "nilai",
-        "daftarNilai",
-        "dataNilai",
-        "scores",
-        "hasilNilai"
-      ]
+      ["nilai", "daftarNilai", "dataNilai", "scores", "hasilNilai"]
     );
 
     daftarSiswa = dataSiswaMentah
@@ -845,14 +842,7 @@ async function muatData() {
       .map(normalisasiNilai)
       .filter(n => n.idSiswa && n.mapel);
 
-    /*
-      Tidak melakukan filter kelas kedua di HTML.
-      Filter kelas sudah dikirim melalui parameter API.
-    */
-
-    document.getElementById("jumlahSiswa").textContent =
-      daftarSiswa.length;
-
+    document.getElementById("jumlahSiswa").textContent = daftarSiswa.length;
     document.getElementById("jumlahNilai").textContent =
       daftarNilai.filter(n => n.status === "SELESAI").length;
 
@@ -860,7 +850,9 @@ async function muatData() {
 
     if (daftarSiswa.length > 0) {
       tampilkanPesan(
-        "Data siswa berhasil dimuat. Silakan pilih mata pelajaran.",
+        memuatDataUtama
+          ? "Data utama dari spreadsheet berhasil dimuat."
+          : "Data arsip berhasil dimuat. Silakan pilih mata pelajaran.",
         "success"
       );
     } else {
@@ -868,11 +860,7 @@ async function muatData() {
         "API berhasil dihubungi, tetapi data siswa kosong. Periksa respons API pada Console browser (F12).",
         "warning"
       );
-
-      console.warn(
-        "Data siswa mentah yang diterima:",
-        dataSiswaMentah
-      );
+      console.warn("Data siswa mentah yang diterima:", dataSiswaMentah);
     }
 
   } catch (error) {
@@ -883,7 +871,7 @@ async function muatData() {
     console.error("Gagal memuat data ASAJ:", error);
 
     tampilkanPesan(
-      "Gagal memuat data: " + error.message,
+      "Gagal memuat " + (memuatDataUtama ? "data utama" : "data arsip") + ": " + error.message,
       "error"
     );
 
