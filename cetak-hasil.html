@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cetak Hasil ASAJ - SDN Ranuklindungan I</title>
+  <title>Cetak Hasil ASAS - SDN Ranuklindungan I</title>
 
   <style>
     :root {
@@ -597,7 +597,7 @@ const IDENTITAS_SEKOLAH = {
   nama: "SDN RANUKLINDUNGAN I",
   tahun: "2026/2027",
   kepala: "Sutriono, S.Pd.",
-  nipKepala: "196706091993041001"
+ 
 };
 
 /* =====================================================
@@ -1285,7 +1285,7 @@ function lihatHasil(indeks) {
     <div class="print-page">
       <div class="kop-surat">
         <h2>${escapeHTML(IDENTITAS_SEKOLAH.nama)}</h2>
-        <h3>HASIL ASESMEN SUMATIF AKHIR JENJANG</h3>
+        <h3>HASIL ASESMEN SUMATIF AKHIR SEMESTER</h3>
         <p>Tahun Pelajaran ${escapeHTML(IDENTITAS_SEKOLAH.tahun)}</p>
       </div>
 
@@ -1315,7 +1315,7 @@ function lihatHasil(indeks) {
         <tr>
           <td>Mengetahui,<br>Kepala Sekolah
             <div class="nama">${escapeHTML(IDENTITAS_SEKOLAH.kepala)}</div>
-            NIP. ${escapeHTML(IDENTITAS_SEKOLAH.nipKepala)}
+            
           </td>
           <td>Ranuklindungan, ${escapeHTML(tanggal)}<br>Guru Kelas
             <div class="nama">${escapeHTML(sesi.nama_guru || "........................")}</div>
