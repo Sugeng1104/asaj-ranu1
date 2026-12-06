@@ -9,7 +9,6 @@
     :root {
       --primary: #166534;
       --primary-dark: #14532d;
-      --primary-light: #dcfce7;
       --border: #d1d5db;
       --text: #1f2937;
       --muted: #6b7280;
@@ -76,6 +75,7 @@
       margin-bottom: 18px;
     }
 
+    /* Kolom pencarian 1/3 lebar halaman */
     .field {
       width: 33.333%;
       max-width: 33.333%;
@@ -121,15 +121,6 @@
 
     .button-primary:hover {
       background: var(--primary-dark);
-    }
-
-    .button-secondary {
-      background: #e5e7eb;
-      color: #374151;
-    }
-
-    .button-secondary:hover {
-      background: #d1d5db;
     }
 
     .button:disabled {
@@ -385,7 +376,7 @@
     @media print {
       @page {
         size: A4 portrait;
-        margin: 18mm 18mm 18mm 18mm;
+        margin: 18mm;
       }
 
       body {
@@ -508,7 +499,6 @@
 
 </div>
 
-<!-- Area khusus cetak -->
 <div id="areaCetak"></div>
 
 <script>
@@ -516,7 +506,8 @@
    KONFIGURASI
 ===================================================== */
 
-const API_URL = "GANTI_DENGAN_URL_WEB_APP_ASAJ";
+// URL WEB APP ASAJ
+const API_URL = "https://script.google.com/macros/s/AKfycby1d75IOwFRp9pOlaI0vBkFboD0uY7pezfJWi4svaZ8FUV9S58twGN7NrAY_9Xeqj2T1g/exec";
 
 const SESSION_KEY = "asaj_admin_session";
 
@@ -571,7 +562,6 @@ function periksaSesi() {
           </td>
         </tr>
       `;
-
       return;
     }
 
@@ -613,14 +603,6 @@ async function muatData() {
     return;
   }
 
-  if (!API_URL || API_URL.includes("https://script.google.com/macros/s/AKfycby1d75IOwFRp9pOlaI0vBkFboD0uY7pezfJWi4svaZ8FUV9S58twGN7NrAY_9Xeqj2T1g/exec")) {
-    tampilkanPesan(
-      "URL Web App belum diatur. Silakan isi API_URL pada bagian konfigurasi.",
-      "error"
-    );
-    return;
-  }
-
   tampilkanPesan("Sedang memuat data siswa dan nilai...", "info");
 
   document.getElementById("tabelSiswa").innerHTML = `
@@ -648,7 +630,6 @@ async function muatData() {
 
     const hasil = await response.json();
 
-    // Data mentah dicatat untuk pemeriksaan jika diperlukan.
     console.log("RESPONS API ASAJ:", hasil);
 
     if (hasil.success === false) {
@@ -659,10 +640,6 @@ async function muatData() {
       );
     }
 
-    /*
-      Mengambil array siswa dari beberapa kemungkinan
-      struktur respons API.
-    */
     const dataSiswaMentah = ambilArray(
       hasil,
       [
@@ -674,10 +651,6 @@ async function muatData() {
       ]
     );
 
-    /*
-      Mengambil array nilai dari beberapa kemungkinan
-      struktur respons API.
-    */
     const dataNilaiMentah = ambilArray(
       hasil,
       [
@@ -699,9 +672,7 @@ async function muatData() {
 
     /*
       Tidak melakukan filter kelas kedua di HTML.
-      Penyaringan kelas sudah diminta melalui parameter
-      kelas pada API. Hal ini mencegah tabel kosong
-      akibat perbedaan format ID kelas.
+      Filter kelas sudah dikirim melalui parameter API.
     */
 
     document.getElementById("jumlahSiswa").textContent =
@@ -754,19 +725,16 @@ async function muatData() {
 function ambilArray(objek, daftarKunci) {
   if (!objek) return [];
 
-  // Jika respons langsung berupa array.
   if (Array.isArray(objek)) {
     return objek;
   }
 
-  // Mencari array berdasarkan nama properti.
   for (const kunci of daftarKunci) {
     if (Array.isArray(objek[kunci])) {
       return objek[kunci];
     }
   }
 
-  // Mencari pada objek data.
   if (objek.data) {
     if (Array.isArray(objek.data)) {
       return objek.data;
@@ -779,7 +747,6 @@ function ambilArray(objek, daftarKunci) {
     }
   }
 
-  // Mencari pada objek hasil.
   if (objek.hasil) {
     if (Array.isArray(objek.hasil)) {
       return objek.hasil;
@@ -897,7 +864,6 @@ function ambilField(objek, daftarKunci) {
     }
   }
 
-  // Pemeriksaan tanpa membedakan huruf besar/kecil.
   const kunciObjek = Object.keys(objek);
 
   for (const kunciDicari of daftarKunci) {
@@ -959,6 +925,7 @@ function normalisasiMapel(nama) {
 
 function tampilkanSiswa() {
   const tbody = document.getElementById("tabelSiswa");
+
   const kataKunci = document
     .getElementById("cariNama")
     .value
@@ -1065,13 +1032,13 @@ function lihatHasil(indeks) {
   const mapel = elemenMapel.value;
   const hasilNilai = cariNilai(siswa.id, mapel);
 
-  let nilaiTampil = "-";
-  let keterangan = "BELUM MENYELESAIKAN UJIAN";
+  const nilaiTampil = hasilNilai
+    ? (hasilNilai.nilai || "-")
+    : "-";
 
-  if (hasilNilai) {
-    nilaiTampil = hasilNilai.nilai || "-";
-    keterangan = "SELESAI";
-  }
+  const keterangan = hasilNilai
+    ? "SELESAI"
+    : "BELUM MENYELESAIKAN UJIAN";
 
   const tanggal = new Date().toLocaleDateString("id-ID", {
     day: "numeric",
