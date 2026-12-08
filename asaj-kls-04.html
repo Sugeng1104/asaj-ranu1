@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ujian ASAJ Kelas 4 - SDN Ranuklindungan I</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght=400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; }
+        body { font-family: 'Inter', sans-serif; user-select: none; -webkit-user-select: none; }
+        input, textarea { user-select: text; -webkit-user-select: text; }
         .emas-menyala {
             color: #fbbf24;
             text-shadow: 0 0 12px rgba(251, 191, 36, 0.9), 0 0 25px rgba(251, 191, 36, 0.6);
@@ -22,10 +23,21 @@
             aspect-ratio: 1 / 1;
             object-fit: cover;
         }
-     .match-board{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(40px,12%) minmax(0,1fr);gap:8px}.match-col{display:flex;flex-direction:column;gap:12px}.match-item{position:relative;z-index:1;display:flex;align-items:center;gap:6px;border:2px solid #cbd5e1;border-radius:12px;padding:10px;background:white;min-height:65px;width:100%;text-align:left;overflow-wrap:anywhere}.match-item img{max-width:100%;max-height:130px;object-fit:contain}.match-item.active{border-color:#2563eb;background:#eff6ff}.match-item.linked{border-color:#60a5fa}.match-dot{flex:none;width:12px;height:12px;border-radius:50%;background:#64748b}.match-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}.match-content{min-width:0;flex:1} @media(max-width:480px){.match-item{padding:5px;font-size:12px}.match-board{gap:3px}} 
-.timer-kritis{color:#dc2626!important;animation:timer-kedip 1s infinite} @keyframes timer-kedip{50%{opacity:.45}} @media(prefers-reduced-motion:reduce){.timer-kritis{animation:none}}
-</style>
-<script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.20.0.js"></script>
+        .match-board{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(40px,12%) minmax(0,1fr);gap:8px}
+        .match-col{display:flex;flex-direction:column;gap:12px}
+        .match-item{position:relative;z-index:1;display:flex;align-items:center;gap:6px;border:2px solid #cbd5e1;border-radius:12px;padding:10px;background:white;min-height:65px;width:100%;text-align:left;overflow-wrap:anywhere}
+        .match-item img{max-width:100%;max-height:130px;object-fit:contain}
+        .match-item.active{border-color:#2563eb;background:#eff6ff}
+        .match-item.linked{border-color:#60a5fa}
+        .match-dot{flex:none;width:12px;height:12px;border-radius:50%;background:#64748b}
+        .match-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+        .match-content{min-width:0;flex:1}
+        @media(max-width:480px){.match-item{padding:5px;font-size:12px}.match-board{gap:3px}}
+        .timer-kritis{color:#dc2626!important;animation:timer-kedip 1s infinite}
+        @keyframes timer-kedip{50%{opacity:.45}}
+        @media(prefers-reduced-motion:reduce){.timer-kritis{animation:none}}
+    </style>
+    <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.20.0.js"></script>
 </head>
 <body class="bg-[#f8fafc] min-h-screen flex flex-col">
 
@@ -79,7 +91,8 @@
                         <div id="container-video-pengawas" class="hidden w-28 h-28 bg-white rounded-2xl p-1 border border-slate-200 shadow-lg overflow-hidden relative self-center sm:self-start">
                             <div class="absolute top-1.5 left-1.5 right-1.5 flex items-center justify-center gap-1.5 z-10 bg-white/70 backdrop-blur-sm py-0.5 rounded-full px-2">
                                 <span id="rtc-indicator" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                                <span class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Kamera Anda</span><button id="rtc-toggle" type="button" title="Kontrol kamera" aria-label="Aktifkan kamera" onclick="if(rtcClient||rtcBusy){matikanKameraSiswa()}else if(!sedangFinal && sisaWaktuDetik>0){document.getElementById('camera-optin').showModal()}" class="text-xs leading-none">⏻</button>
+                                <span class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Kamera Anda</span>
+                                <button id="rtc-toggle" type="button" title="Kontrol kamera" aria-label="Aktifkan kamera" onclick="if(rtcClient||rtcBusy){matikanKameraSiswa()}else if(!sedangFinal && sisaWaktuDetik>0){document.getElementById('camera-optin').showModal()}" class="text-xs leading-none">⏻</button>
                             </div>
                             <div class="w-full h-full bg-slate-900 rounded-xl overflow-hidden shadow-inner relative border border-slate-100">
                                 <video id="webcam-siswa" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
@@ -113,7 +126,16 @@
             </div>
         </header>
 
-        <dialog id="camera-optin" class="rounded-3xl p-6 w-[92%] max-w-md shadow-2xl border border-slate-200 backdrop:bg-slate-900/60"><h2 class="text-xl font-bold mb-3">Izin Kamera Ujian</h2><p class="text-sm text-slate-600 mb-4">Video langsung dapat dilihat pengawas berwenang selama ujian. Tanpa audio atau perekaman oleh aplikasi.</p><button id="rtc-allow" type="button" onclick="mulaiRTC()" class="w-full bg-blue-600 text-white rounded-xl p-3 font-bold">Izinkan dan bagikan kamera</button><button type="button" onclick="matikanKameraSiswa();document.getElementById('camera-optin').close();alert('Hubungi pengawas untuk pengaturan atau alternatif pengawasan.')" class="w-full mt-2 p-2 text-slate-600">Hubungi pengawas / kendala izin</button><p id="rtc-status" role="status" class="text-sm mt-2"></p></dialog><div id="peringatan-waktu" role="alert" hidden class="sticky top-0 z-40 bg-red-100 text-red-800 border border-red-300 px-5 py-3 text-center font-bold"></div>
+        <dialog id="camera-optin" class="rounded-3xl p-6 w-[92%] max-w-md shadow-2xl border border-slate-200 backdrop:bg-slate-900/60">
+            <h2 class="text-xl font-bold mb-3">Izin Kamera Ujian</h2>
+            <p class="text-sm text-slate-600 mb-4">Video langsung dapat dilihat pengawas berwenang selama ujian. Tanpa audio atau perekaman oleh aplikasi.</p>
+            <button id="rtc-allow" type="button" onclick="mulaiRTC()" class="w-full bg-blue-600 text-white rounded-xl p-3 font-bold">Izinkan dan bagikan kamera</button>
+            <button type="button" onclick="matikanKameraSiswa();document.getElementById('camera-optin').close();alert('Hubungi pengawas untuk pengaturan atau alternatif pengawasan.')" class="w-full mt-2 p-2 text-slate-600">Hubungi pengawas / kendala izin</button>
+            <p id="rtc-status" role="status" class="text-sm mt-2"></p>
+        </dialog>
+
+        <div id="peringatan-waktu" role="alert" hidden class="sticky top-0 z-40 bg-red-100 text-red-800 border border-red-300 px-5 py-3 text-center font-bold"></div>
+
         <main class="max-w-7xl w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-6 items-start flex-grow">
             <div class="lg:col-span-2 bg-white rounded-3xl p-8 border border-slate-100 shadow-md relative min-h-[450px] flex flex-col justify-between">
                 <div id="loading-soal" class="text-center text-slate-400 font-medium my-auto py-12">Mengunduh paket berkas butir bank soal...</div>
@@ -150,7 +172,10 @@
                             </button>
                         </div>
 
-                        <div id="wrapper-match" class="hidden"></div><p id="jenis-petunjuk" class="text-sm text-blue-700 mb-3" aria-live="polite"></p><div class="hidden space-y-2 bg-slate-50 p-5 rounded-2xl border border-slate-200" id="wrapper-opsi-isian">
+                        <div id="wrapper-match" class="hidden"></div>
+                        <p id="jenis-petunjuk" class="text-sm text-blue-700 mb-3" aria-live="polite"></p>
+
+                        <div class="hidden space-y-2 bg-slate-50 p-5 rounded-2xl border border-slate-200" id="wrapper-opsi-isian">
                             <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Ketikkan Jawaban Singkat Ananda di Sini:</label>
                             <input type="text" id="input-isian-siswa" oninput="pilihJawabanIsian(this.value)" autocomplete="off" class="w-full px-5 py-4 bg-white border-2 border-slate-200 rounded-xl font-bold text-lg text-slate-800 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all normal-case" autocapitalize="off" placeholder="Tulis jawaban di sini...">
                         </div>
@@ -191,6 +216,26 @@
         </div>
     </div>
 
+    <!-- OVERLAY ANTI-CHEAT / KUNCI LAYAR -->
+    <div id="anti-cheat-overlay" class="hidden fixed inset-0 bg-slate-900/95 backdrop-blur-md z-[9999] flex items-center justify-center p-6 text-center">
+        <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl border-2 border-red-500">
+            <div class="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-black">!</div>
+            <h2 id="ac-title" class="text-xl font-extrabold text-slate-800 mb-2">Peringatan Keamanan Ujian</h2>
+            <p id="ac-desc" class="text-sm text-slate-600 leading-relaxed mb-4">
+                Anda terdeteksi meninggalkan layar ujian atau membuka tab/aplikasi lain.
+            </p>
+            <div id="ac-badge" class="bg-red-50 border border-red-200 rounded-2xl p-3 mb-6">
+                <p class="text-xs font-bold text-red-700 uppercase tracking-wider">
+                    Pelanggaran ke-<span id="ac-count">1</span> dari <span id="ac-max">3</span>
+                </p>
+                <p class="text-[11px] text-red-600 mt-1">Jika mencapai batas maksimal, ujian akan otomatis dikunci & dikumpulkan!</p>
+            </div>
+            <button type="button" onclick="kembaliKeLayarPenuh()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-4 rounded-2xl shadow-lg transition-all cursor-pointer">
+                Masuk Layar Penuh Ujian
+            </button>
+        </div>
+    </div>
+
     <script>
         const API_URL = 'https://script.google.com/macros/s/AKfycbxZO_VfKAa8VC8SpAr-jIhYa82wpeHqTH6iYVJV6uclV1YpYRL7QeqboB6v2Z6Apd1i-A/exec';
         const GITHUB_USERNAME = 'sugeng1104';
@@ -220,19 +265,58 @@
             }
         });
 
-        let cameraEnabled=false;
-        async function muatKameraMuridASAJ(){
-          try{const r=await fetch(API_URL+'?action=getCameraASAJ&id_kelas=KLS-04',{cache:'no-store'}),j=await r.json();if(j.status!=='success'||typeof j.kamera_aktif!=='boolean')throw Error('Status kamera tidak tersedia');
-          cameraEnabled=j.kamera_aktif;document.getElementById('container-video-pengawas').classList.toggle('hidden',!cameraEnabled);
-          if(cameraEnabled && !sedangFinal && sisaWaktuDetik>0 && !rtcClient && !document.getElementById('camera-optin').open)document.getElementById('camera-optin').showModal();
-          if(!cameraEnabled){matikanKameraSiswa();document.getElementById('camera-optin').close();}
-          }catch(e){console.warn('Status kamera tidak tersedia');}
+        let cameraEnabled = false;
+        async function muatKameraMuridASAJ() {
+            try {
+                const r = await fetch(API_URL + '?action=getCameraASAJ&id_kelas=KLS-04', { cache: 'no-store' }), j = await r.json();
+                if (j.status !== 'success' || typeof j.kamera_aktif !== 'boolean') throw Error('Status kamera tidak tersedia');
+                cameraEnabled = j.kamera_aktif;
+                document.getElementById('container-video-pengawas').classList.toggle('hidden', !cameraEnabled);
+                if (cameraEnabled && !sedangFinal && sisaWaktuDetik > 0 && !rtcClient && !document.getElementById('camera-optin').open) document.getElementById('camera-optin').showModal();
+                if (!cameraEnabled) { matikanKameraSiswa(); document.getElementById('camera-optin').close(); }
+            } catch (e) { console.warn('Status kamera tidak tersedia'); }
         }
-        let rtcClient=null, rtcTrack=null, rtcGeneration=0, rtcBusy=false;
-        async function rtcRequest(){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'rtcTokenASAJ',role:'murid',rtc_session:sessionStorage.getItem('asaj_rtc_session')})});const j=await r.json();if(j.status!=='success')throw Error(j.message);return j;}
-        async function mulaiRTC(){if(!cameraEnabled||rtcBusy||rtcClient||sedangFinal||sisaWaktuDetik===0)return;rtcBusy=true;document.getElementById('rtc-allow').disabled=true;const gen=++rtcGeneration;const st=document.getElementById('rtc-status');let c,t;try{const j=await rtcRequest();if(gen!==rtcGeneration)return;c=AgoraRTC.createClient({mode:'rtc',codec:'vp8'});rtcClient=c;await c.join(j.app_id,j.channel,j.token,j.uid);if(gen!==rtcGeneration)throw Error('Dibatalkan');t=await AgoraRTC.createCameraVideoTrack({encoderConfig:'180p_1'});if(gen!==rtcGeneration)throw Error('Dibatalkan');rtcTrack=t;await c.publish(t);if(gen!==rtcGeneration)throw Error('Dibatalkan');document.getElementById('webcam-siswa').srcObject=new MediaStream([t.getMediaStreamTrack()]);st.textContent='';document.getElementById('rtc-indicator').className='w-1.5 h-1.5 rounded-full bg-green-500';document.getElementById('rtc-toggle').setAttribute('aria-label','Hentikan berbagi kamera');document.getElementById('camera-optin').close();t.on('track-ended',matikanKameraSiswa);c.on('token-privilege-will-expire',async()=>{try{const n=await rtcRequest();if(rtcClient===c)await c.renewToken(n.token);}catch(e){matikanKameraSiswa();}});c.on('token-privilege-did-expire',matikanKameraSiswa);}catch(e){if(t)t.close();if(c)try{await c.leave();}catch(_){}if(gen===rtcGeneration){rtcClient=null;rtcTrack=null;st.textContent='Kamera tidak terhubung: '+(e.code||e.message);}}finally{rtcBusy=false;document.getElementById('rtc-allow').disabled=false;}}
-        function matikanKameraSiswa(){++rtcGeneration;const c=rtcClient;rtcClient=null;if(rtcTrack){rtcTrack.close();rtcTrack=null;}if(c)c.leave().catch(()=>{});document.getElementById('webcam-siswa').srcObject=null;document.getElementById('rtc-status').textContent='';document.getElementById('rtc-indicator').className='w-1.5 h-1.5 rounded-full bg-slate-400';document.getElementById('rtc-toggle').setAttribute('aria-label','Aktifkan kamera');if(sedangFinal||sisaWaktuDetik===0)document.getElementById('camera-optin').close();}
-        document.getElementById('camera-optin').addEventListener('cancel',matikanKameraSiswa);window.addEventListener('pagehide',matikanKameraSiswa);
+
+        let rtcClient = null, rtcTrack = null, rtcGeneration = 0, rtcBusy = false;
+        async function rtcRequest() {
+            const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'rtcTokenASAJ', role: 'murid', rtc_session: sessionStorage.getItem('asaj_rtc_session') }) });
+            const j = await r.json();
+            if (j.status !== 'success') throw Error(j.message);
+            return j;
+        }
+        async function mulaiRTC() {
+            if (!cameraEnabled || rtcBusy || rtcClient || sedangFinal || sisaWaktuDetik === 0) return;
+            rtcBusy = true; document.getElementById('rtc-allow').disabled = true; const gen = ++rtcGeneration; const st = document.getElementById('rtc-status'); let c, t;
+            try {
+                const j = await rtcRequest(); if (gen !== rtcGeneration) return;
+                c = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' }); rtcClient = c;
+                await c.join(j.app_id, j.channel, j.token, j.uid); if (gen !== rtcGeneration) throw Error('Dibatalkan');
+                t = await AgoraRTC.createCameraVideoTrack({ encoderConfig: '180p_1' }); if (gen !== rtcGeneration) throw Error('Dibatalkan');
+                rtcTrack = t; await c.publish(t); if (gen !== rtcGeneration) throw Error('Dibatalkan');
+                document.getElementById('webcam-siswa').srcObject = new MediaStream([t.getMediaStreamTrack()]);
+                st.textContent = ''; document.getElementById('rtc-indicator').className = 'w-1.5 h-1.5 rounded-full bg-green-500';
+                document.getElementById('rtc-toggle').setAttribute('aria-label', 'Hentikan berbagi kamera');
+                document.getElementById('camera-optin').close();
+                t.on('track-ended', matikanKameraSiswa);
+                c.on('token-privilege-will-expire', async () => { try { const n = await rtcRequest(); if (rtcClient === c) await c.renewToken(n.token); } catch (e) { matikanKameraSiswa(); } });
+                c.on('token-privilege-did-expire', matikanKameraSiswa);
+            } catch (e) {
+                if (t) t.close(); if (c) try { await c.leave(); } catch (_) { }
+                if (gen === rtcGeneration) { rtcClient = null; rtcTrack = null; st.textContent = 'Kamera tidak terhubung: ' + (e.code || e.message); }
+            } finally { rtcBusy = false; document.getElementById('rtc-allow').disabled = false; }
+        }
+        function matikanKameraSiswa() {
+            ++rtcGeneration; const c = rtcClient; rtcClient = null;
+            if (rtcTrack) { rtcTrack.close(); rtcTrack = null; }
+            if (c) c.leave().catch(() => { });
+            document.getElementById('webcam-siswa').srcObject = null; document.getElementById('rtc-status').textContent = '';
+            document.getElementById('rtc-indicator').className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+            document.getElementById('rtc-toggle').setAttribute('aria-label', 'Aktifkan kamera');
+            if (sedangFinal || sisaWaktuDetik === 0) document.getElementById('camera-optin').close();
+        }
+        document.getElementById('camera-optin').addEventListener('cancel', matikanKameraSiswa);
+        window.addEventListener('pagehide', matikanKameraSiswa);
+
         function prosesLoginSiswa(event) {
             event.preventDefault();
             const user = document.getElementById("username").value.trim();
@@ -245,10 +329,16 @@
                 return;
             }
 
+            // Picu fullscreen langsung pada gestur klik login agar diizinkan browser Chromebook & Android
+            const elem = document.documentElement;
+            const reqFS = elem.requestFullscreen || elem.webkitRequestFullscreen || elem.msRequestFullscreen;
+            if (reqFS && !document.fullscreenElement) {
+                reqFS.call(elem).catch(() => {});
+            }
+
             btn.disabled = true;
             btn.innerText = "Memverifikasi...";
 
-            // PEMBATASAN: Ambil atau buat ID unik Perangkat (Device Token) jika belum ada di browser ini
             let deviceToken = localStorage.getItem("asaj_device_token");
             if (!deviceToken) {
                 deviceToken = "DEV-" + Math.random().toString(36).substr(2, 9).toUpperCase() + "-" + Date.now().toString(36).toUpperCase();
@@ -257,16 +347,14 @@
 
             fetch(API_URL, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "text/plain"
-                },
+                headers: { "Content-Type": "text/plain" },
                 body: JSON.stringify({
                     action: "prosesLoginSiswa",
                     id_kelas: "KLS-04",
                     mata_pelajaran: mapel,
                     username: user,
                     token: token,
-                    device_token: deviceToken // Kirim ID unik perangkat ke database
+                    device_token: deviceToken
                 })
             })
             .then(res => res.json())
@@ -278,7 +366,6 @@
                     return;
                 }
 
-                // Jika terdeteksi akun sedang aktif di perangkat lain
                 if (respon.status === "perangkat_lain_aktif") {
                     alert(respon.message || "Akun Anda sedang digunakan di perangkat lain! Silakan hubungi proktor/pengawas ruangan jika ini kesalahan.");
                     btn.disabled = false;
@@ -295,14 +382,12 @@
 
                 if (respon.status === "success") {
                     const dataSiswaTerverifikasi = respon.data_siswa;
-                    sessionStorage.setItem("asaj_rtc_session",respon.rtc_session||"");
+                    sessionStorage.setItem("asaj_rtc_session", respon.rtc_session || "");
                     mapelPilihanSiswa = mapel.toString().toUpperCase().trim();
 
                     fetch(API_URL, {
                         method: "POST",
-                        headers: {
-                            "Content-Type": "text/plain"
-                        },
+                        headers: { "Content-Type": "text/plain" },
                         body: JSON.stringify({
                             action: "ambilBankSoal",
                             mata_pelajaran: mapelPilihanSiswa,
@@ -352,38 +437,45 @@
             muatKameraMuridASAJ();
             jalankanTimerUjian();
             muatMasterSoal();
+            aktifkanAntiCheat();
         }
 
         let batasWaktuUjian = 0;
         function jalankanTimerUjian() {
             clearInterval(intervalTimer);
-            batasWaktuUjian = Number(localStorage.getItem('asaj_deadline_kls4')) || (Date.now() + Math.max(0,sisaWaktuDetik)*1000);
+            batasWaktuUjian = Number(localStorage.getItem('asaj_deadline_kls4')) || (Date.now() + Math.max(0, sisaWaktuDetik) * 1000);
             localStorage.setItem('asaj_deadline_kls4', String(batasWaktuUjian));
             intervalTimer = setInterval(perbaruiTimer, 250);
             perbaruiTimer();
         }
         function perbaruiTimer() {
-            if(sedangFinal || !batasWaktuUjian) return;
-            sisaWaktuDetik = Math.max(0, Math.ceil((batasWaktuUjian-Date.now())/1000));
+            if (sedangFinal || !batasWaktuUjian) return;
+            sisaWaktuDetik = Math.max(0, Math.ceil((batasWaktuUjian - Date.now()) / 1000));
             localStorage.setItem('asaj_timer_kls4', String(sisaWaktuDetik));
-            const timer=document.getElementById('exam-timer');
-            timer.textContent=String(Math.floor(sisaWaktuDetik/60)).padStart(2,'0')+':'+String(sisaWaktuDetik%60).padStart(2,'0');
-            timer.classList.toggle('timer-kritis',sisaWaktuDetik>0 && sisaWaktuDetik<=60);
-            const pesan=document.getElementById('peringatan-waktu');
-            if(sisaWaktuDetik<=60){pesan.hidden=false;pesan.textContent=sisaWaktuDetik?'Perhatian! Waktu ujian tersisa 1 menit atau kurang. Segera selesaikan jawaban.':'Waktu habis! Jawaban sedang dikirim otomatis.';}
-            if(sisaWaktuDetik===0){matikanKameraSiswa();clearInterval(intervalTimer);kunciJawaban();if(dataSoalUjian.length) finalisasi();}
+            const timer = document.getElementById('exam-timer');
+            timer.textContent = String(Math.floor(sisaWaktuDetik / 60)).padStart(2, '0') + ':' + String(sisaWaktuDetik % 60).padStart(2, '0');
+            timer.classList.toggle('timer-kritis', sisaWaktuDetik > 0 && sisaWaktuDetik <= 60);
+            const pesan = document.getElementById('peringatan-waktu');
+            if (sisaWaktuDetik <= 60) {
+                pesan.hidden = false;
+                pesan.textContent = sisaWaktuDetik ? 'Perhatian! Waktu ujian tersisa 1 menit atau kurang. Segera selesaikan jawaban.' : 'Waktu habis! Jawaban sedang dikirim otomatis.';
+            }
+            if (sisaWaktuDetik === 0) {
+                matikanKameraSiswa();
+                clearInterval(intervalTimer);
+                kunciJawaban();
+                if (dataSoalUjian.length) finalisasi();
+            }
         }
-        function kunciJawaban(){document.getElementById('container-jawaban').inert=true;}
-        document.addEventListener('visibilitychange',()=>{if(!document.hidden && batasWaktuUjian)perbaruiTimer();});
+        function kunciJawaban() { document.getElementById('container-jawaban').inert = true; }
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && batasWaktuUjian) perbaruiTimer(); });
 
         function muatMasterSoal() {
             const namaSheetTarget = "Master_" + mapelPilihanSiswa;
 
             fetch(API_URL, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "text/plain"
-                },
+                headers: { "Content-Type": "text/plain" },
                 body: JSON.stringify({
                     action: "ambilBankSoal",
                     mata_pelajaran: mapelPilihanSiswa,
@@ -393,7 +485,6 @@
             .then(res => res.json())
             .then(respon => {
                 if (respon.status === "success" && respon.data && respon.data.length > 0) {
-
                     dataSoalUjian = respon.data.map(item => {
                         return {
                             nomor_soal: item.nomor_soal || item.NOMOR_SOAL || 1,
@@ -416,7 +507,7 @@
 
                     renderGridNomor();
                     tampilkanSoalSpesifik(indexSoalAktif);
-                    if(sisaWaktuDetik===0) finalisasi();
+                    if (sisaWaktuDetik === 0) finalisasi();
                 } else {
                     document.getElementById("loading-soal").innerText = `Tidak ada butir soal di dalam sheet ${namaSheetTarget}.`;
                 }
@@ -485,12 +576,12 @@
             const areaPg = document.getElementById("wrapper-opsi-pg");
             const areaIsian = document.getElementById("wrapper-opsi-isian");
             const inputIsian = document.getElementById("input-isian-siswa");
-            aturKeyboardArabSiswa(inputIsian, ['AGAMA','BTQ'].includes(mapelPilihanSiswa) && ['ISIAN SINGKAT','ISIAN'].includes(itemSoal.jenis_soal));
+            aturKeyboardArabSiswa(inputIsian, ['AGAMA', 'BTQ'].includes(mapelPilihanSiswa) && ['ISIAN SINGKAT', 'ISIAN'].includes(itemSoal.jenis_soal));
 
             document.getElementById('wrapper-match').classList.add('hidden');
             document.getElementById('jenis-petunjuk').textContent = '';
             if (itemSoal.jenis_soal === 'MENJODOHKAN') {
-                areaPg.classList.add('hidden'); areaIsian.classList.add('hidden'); renderMatch(itemSoal,idx);
+                areaPg.classList.add('hidden'); areaIsian.classList.add('hidden'); renderMatch(itemSoal, idx);
             } else if (itemSoal.jenis_soal === "ISIAN SINGKAT" || itemSoal.jenis_soal === "ISIAN") {
                 areaPg.classList.add("hidden");
                 areaIsian.classList.remove("hidden");
@@ -509,8 +600,8 @@
                 const jawabanTerpilih = kompleks ? pecahPG(mapJawabanSiswa[idx]) : [mapJawabanSiswa[idx]];
                 ['A', 'B', 'C', 'D'].forEach(opsi => {
                     const btnOpsi = document.getElementById(`opsi-${opsi}`);
-                    btnOpsi.style.display = String(itemSoal["pilihan_"+opsi.toLowerCase()]).trim() ? "" : "none";
-                    btnOpsi.setAttribute("aria-pressed",String(jawabanTerpilih.includes(opsi)));
+                    btnOpsi.style.display = String(itemSoal["pilihan_" + opsi.toLowerCase()]).trim() ? "" : "none";
+                    btnOpsi.setAttribute("aria-pressed", String(jawabanTerpilih.includes(opsi)));
                     if (jawabanTerpilih.includes(opsi)) {
                         btnOpsi.className = "w-full text-left px-5 py-4 border-2 border-blue-500 bg-blue-50/50 rounded-2xl font-bold transition-all flex items-center gap-4 cursor-pointer";
                     } else {
@@ -524,9 +615,9 @@
         }
 
         function pilihJawabanSiswa(opsiPilihan) {
-            if (sedangFinal || sisaWaktuDetik===0) return;
-            if(dataSoalUjian[indexSoalAktif].jenis_soal==='PILIHAN GANDA KOMPLEKS') {
-                const a=new Set(pecahPG(mapJawabanSiswa[indexSoalAktif])); if(a.has(opsiPilihan))a.delete(opsiPilihan);else a.add(opsiPilihan);mapJawabanSiswa[indexSoalAktif]=Array.from(a).sort().join(',');
+            if (sedangFinal || sisaWaktuDetik === 0) return;
+            if (dataSoalUjian[indexSoalAktif].jenis_soal === 'PILIHAN GANDA KOMPLEKS') {
+                const a = new Set(pecahPG(mapJawabanSiswa[indexSoalAktif])); if (a.has(opsiPilihan)) a.delete(opsiPilihan); else a.add(opsiPilihan); mapJawabanSiswa[indexSoalAktif] = Array.from(a).sort().join(',');
             } else mapJawabanSiswa[indexSoalAktif] = opsiPilihan;
             localStorage.setItem("asaj_answers_kls4", JSON.stringify(mapJawabanSiswa));
             tampilkanSoalSpesifik(indexSoalAktif);
@@ -534,7 +625,7 @@
         }
 
         function pilihJawabanIsian(nilaiTeks) {
-            if(sedangFinal||sisaWaktuDetik===0)return;
+            if (sedangFinal || sisaWaktuDetik === 0) return;
             mapJawabanSiswa[indexSoalAktif] = nilaiTeks;
             localStorage.setItem("asaj_answers_kls4", JSON.stringify(mapJawabanSiswa));
             updateWarnaNomorSatuPerSatu(indexSoalAktif);
@@ -553,19 +644,77 @@
             }
         }
 
-        let sedangFinal=false, syncTimeout, antrean=Promise.resolve();
-        function jadwalkanSync(){clearTimeout(syncTimeout);syncTimeout=setTimeout(()=>kirimKeSpreadsheetOtomatis('BELUM SELESAI').catch(console.error),1200);}
+        let sedangFinal = false, syncTimeout, antrean = Promise.resolve();
+        function jadwalkanSync() { clearTimeout(syncTimeout); syncTimeout = setTimeout(() => kirimKeSpreadsheetOtomatis('BELUM SELESAI').catch(console.error), 1200); }
         function kirimKeSpreadsheetOtomatis(statusUjian) {
-            const siswa=JSON.parse(localStorage.getItem('sesi_siswa_asaj_kls4'));
-            if(!siswa||!dataSoalUjian.length)return Promise.reject(Error('Soal belum dimuat.'));
-            const payload={action:'simpanJawabanSiswa',id_siswa:siswa.id_siswa||siswa.ID_SISWA,id_kelas:'KLS-04',device_token:localStorage.getItem('asaj_device_token'),mata_pelajaran:mapelPilihanSiswa,daftar_jawaban:JSON.stringify(dataSoalUjian.map((q,i)=>({nomor_soal:q.nomor_soal,jawaban:mapJawabanSiswa[i]??''}))),status_ujian:statusUjian};
-            antrean=antrean.catch(()=>{}).then(async()=>{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)});const j=await r.json();if(!r.ok||j.status!=='success')throw Error(j.message||'Gagal menyimpan');if(statusUjian==='SELESAI'&&(typeof j.nilai_akhir!=='number'||!Number.isFinite(j.nilai_akhir)))throw Error('Server belum mengembalikan nilai resmi.');return j.nilai_akhir;});return antrean;
+            const siswa = JSON.parse(localStorage.getItem('sesi_siswa_asaj_kls4'));
+            if (!siswa || !dataSoalUjian.length) return Promise.reject(Error('Soal belum dimuat.'));
+            const payload = {
+                action: 'simpanJawabanSiswa',
+                id_siswa: siswa.id_siswa || siswa.ID_SISWA,
+                id_kelas: 'KLS-04',
+                device_token: localStorage.getItem('asaj_device_token'),
+                mata_pelajaran: mapelPilihanSiswa,
+                daftar_jawaban: JSON.stringify(dataSoalUjian.map((q, i) => ({ nomor_soal: q.nomor_soal, jawaban: mapJawabanSiswa[i] ?? '' }))),
+                status_ujian: statusUjian
+            };
+            antrean = antrean.catch(() => { }).then(async () => {
+                const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
+                const j = await r.json();
+                if (!r.ok || j.status !== 'success') throw Error(j.message || 'Gagal menyimpan');
+                if (statusUjian === 'SELESAI' && (typeof j.nilai_akhir !== 'number' || !Number.isFinite(j.nilai_akhir))) throw Error('Server belum mengembalikan nilai resmi.');
+                return j.nilai_akhir;
+            });
+            return antrean;
         }
-        function prosesSelesaiUjian(){if(sedangFinal)return;if(sisaWaktuDetik===0){finalisasi();return;}const kurang=dataSoalUjian.filter((q,i)=>!jawabanLengkap(i)).length;if(confirm((kurang?kurang+' soal belum lengkap. ':'')+'Apakah Ananda yakin ingin mengakhiri sesi ujian?'))finalisasi();}
-        async function finalisasi(){if(sedangFinal)return;sedangFinal=true;matikanKameraSiswa();kunciJawaban();clearTimeout(syncTimeout);clearInterval(intervalTimer);try{const nilai=await kirimKeSpreadsheetOtomatis('SELESAI');matikanKameraSiswa();const siswa=JSON.parse(localStorage.getItem('sesi_siswa_asaj_kls4'));document.getElementById('text-nama-sukses').textContent=siswa.nama_lengkap||siswa.NAMA_LENGKAP||'Siswa';const el=document.getElementById('score-display');el.textContent=nilai;el.className='text-6xl font-black '+(nilai<70?'text-red-600':nilai<90?'text-blue-600':nilai<100?'text-amber-500':'emas-menyala');document.getElementById('success-modal').classList.remove('hidden');}catch(e){sedangFinal=false;const pesan=document.getElementById('peringatan-waktu');pesan.hidden=false;console.error('Finalisasi ASAJ:',e);pesan.textContent='Penyimpanan belum berhasil: '+(e.message||'Gangguan koneksi')+'. Tekan Selesai Ujian untuk mencoba lagi.';if(sisaWaktuDetik>0 && Date.now()<batasWaktuUjian){document.getElementById('container-jawaban').inert=false;jalankanTimerUjian();}else{sisaWaktuDetik=0;kunciJawaban();}}}
+        function prosesSelesaiUjian() {
+            if (sedangFinal) return;
+            if (sisaWaktuDetik === 0) { finalisasi(); return; }
+            const kurang = dataSoalUjian.filter((q, i) => !jawabanLengkap(i)).length;
+            if (confirm((kurang ? kurang + ' soal belum lengkap. ' : '') + 'Apakah Ananda yakin ingin mengakhiri sesi ujian?')) finalisasi();
+        }
+        async function finalisasi() {
+            if (sedangFinal) return;
+            sedangFinal = true;
+            antiCheatAktif = false;
+            document.getElementById("anti-cheat-overlay").classList.add("hidden");
+            matikanKameraSiswa();
+            kunciJawaban();
+            clearTimeout(syncTimeout);
+            clearInterval(intervalTimer);
+            try {
+                const nilai = await kirimKeSpreadsheetOtomatis('SELESAI');
+                matikanKameraSiswa();
+                if (document.fullscreenElement && document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                }
+                const siswa = JSON.parse(localStorage.getItem('sesi_siswa_asaj_kls4'));
+                document.getElementById('text-nama-sukses').textContent = siswa.nama_lengkap || siswa.NAMA_LENGKAP || 'Siswa';
+                const el = document.getElementById('score-display');
+                el.textContent = nilai;
+                el.className = 'text-6xl font-black ' + (nilai < 70 ? 'text-red-600' : nilai < 90 ? 'text-blue-600' : nilai < 100 ? 'text-amber-500' : 'emas-menyala');
+                document.getElementById('success-modal').classList.remove('hidden');
+            } catch (e) {
+                sedangFinal = false;
+                antiCheatAktif = true;
+                const pesan = document.getElementById('peringatan-waktu');
+                pesan.hidden = false;
+                console.error('Finalisasi ASAJ:', e);
+                pesan.textContent = 'Penyimpanan belum berhasil: ' + (e.message || 'Gangguan koneksi') + '. Tekan Selesai Ujian untuk mencoba lagi.';
+                if (sisaWaktuDetik > 0 && Date.now() < batasWaktuUjian) {
+                    document.getElementById('container-jawaban').inert = false;
+                    jalankanTimerUjian();
+                } else {
+                    sisaWaktuDetik = 0;
+                    kunciJawaban();
+                }
+            }
+        }
         function logoutSiswa() {
-            matikanKameraSiswa();sessionStorage.removeItem("asaj_rtc_session");
-            ["sesi_siswa_asaj_kls4","asaj_mapel_kls4","asaj_timer_kls4","asaj_answers_kls4","asaj_deadline_kls4"].forEach(k=>localStorage.removeItem(k));
+            antiCheatAktif = false;
+            matikanKameraSiswa();
+            sessionStorage.removeItem("asaj_rtc_session");
+            ["sesi_siswa_asaj_kls4", "asaj_mapel_kls4", "asaj_timer_kls4", "asaj_answers_kls4", "asaj_deadline_kls4", "asaj_pelanggaran_kls4"].forEach(k => localStorage.removeItem(k));
             window.location.reload();
         }
 
@@ -600,73 +749,282 @@
             }
         }, 15000);
 
-
-function pasangKeyboardArab(input, host, boleh) {
- const toggle=document.createElement('button');toggle.type='button';toggle.textContent='⌨ Keyboard Arab';toggle.style.cssText='margin:8px 0;padding:9px 14px;border:1px solid #94a3b8;border-radius:9px;background:#e0edff;color:#163c80';toggle.setAttribute('aria-expanded','false');
- const panel=document.createElement('div');panel.hidden=true;panel.style.cssText='padding:8px;background:#e8eef6;border-radius:10px;direction:ltr';
- toggle.onclick=()=>{if(!boleh())return;panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));};
- function key(label, value, action){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='min-height:42px;padding:4px;border:1px solid #aab8ca;border-radius:6px;background:white;color:#172b4d;font-size:20px;flex:1 0 32px';b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{if(!boleh()||input.disabled||input.readOnly)return;let a=input.selectionStart??input.value.length,z=input.selectionEnd??a;if(action==='clear'){a=0;z=input.value.length;}else if(action==='delete'&&a===z&&a>0){a-=Array.from(input.value.slice(0,a)).pop().length;}input.setRangeText(value,a,z,'end');input.dispatchEvent(new Event('input',{bubbles:true}));};return b;}
- for(const line of ['ض ص ث ق ف غ ع ه خ ح ج د','ش س ي ب ل ا ت ن م ك ط','ئ ء ؤ ر لا ى ة و ز ظ ذ','أ إ آ ٱ','َ ِ ُ ْ ّ ً ٍ ٌ ٰ']){const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px';for(const ch of line.split(' '))row.append(key(/^[\u064B-\u0652\u0670]$/.test(ch)?'◌'+ch:ch,ch));panel.append(row);}
- const row=document.createElement('div');row.style.cssText='display:flex;gap:4px;flex-wrap:wrap';row.append(key('Spasi',' '),key('Hapus huruf','','delete'),key('Hapus semua','','clear'));panel.append(row);host.append(toggle,panel);return {close(){panel.hidden=true;toggle.setAttribute('aria-expanded','false');}};
-}
-
-function aturKeyboardArabSiswa(input, aktif){let host=document.getElementById('arab-siswa');if(!host){host=document.createElement('div');host.id='arab-siswa';input.after(host);host.kb=pasangKeyboardArab(input,host,()=>!sedangFinal&&sisaWaktuDetik>0);}host.hidden=!aktif;host.kb.close();input.dir=aktif?'auto':'ltr';input.style.fontSize=aktif?'1.5rem':'';}
-
-function pecahPG(v){return String(v||'').toUpperCase().split(/[,;\s]+/).filter(Boolean);}
-function pasanganMap(v){return Object.fromEntries(String(v||'').toUpperCase().replace(/\s/g,'').split(/[,;]/).filter(x=>/^(?:\d+|[A-L])-(?:\d+|[A-L])$/.test(x)).map(x=>x.split('-')));}
-function skorSoal(q,v){const b=Number(q.bobot_nilai)||0,k=String(q.kunci_jawaban??'').trim().toUpperCase();if(!k)return 0;if(q.jenis_soal==='PILIHAN GANDA KOMPLEKS'){return [...new Set(pecahPG(v))].sort().join(',')===[...new Set(pecahPG(k))].sort().join(',')?b:0;}if(q.jenis_soal==='MENJODOHKAN'){const a=pasanganMap(v),key=pasanganMap(k),ids=Object.keys(key);return ids.length?b*ids.filter(i=>a[i]===key[i]).length/ids.length:0;}return String(v??'').trim().toUpperCase()===k?b:0;}
-function jawabanLengkap(i){const q=dataSoalUjian[i],v=mapJawabanSiswa[i];if(!q||!v)return false;if(q.jenis_soal==='MENJODOHKAN'){try{return Object.keys(pasanganMap(v)).length===bacaPasanganASAJ(q).kiri.length;}catch(e){return false;}}return !!String(v).trim();}
-let observerMatch;
-function renderMatch(q,idx){const root=document.getElementById('wrapper-match');root.classList.remove('hidden');root.replaceChildren();if(observerMatch)observerMatch.disconnect();let p;try{p=bacaPasanganASAJ(q);}catch(e){root.textContent='Format soal belum lengkap. Hubungi pengawas.';return;}document.getElementById('jenis-petunjuk').textContent='Klik pernyataan di kiri, lalu pilihan di kanan untuk membuat garis. Klik kembali untuk mengubah pasangan.';let selected=null;const a=pasanganMap(mapJawabanSiswa[idx]);const board=document.createElement('div');board.className='match-board';const left=document.createElement('div'),right=document.createElement('div');left.className=right.className='match-col';const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('match-lines');board.append(left,document.createElement('div'),right,svg);root.append(board);const L={},R={};const label=(side,i)=> (side===0?p.lama:!p.lama)?String(i+1):String.fromCharCode(65+i);
-function draw(){if(!board.isConnected)return;svg.replaceChildren();const base=board.getBoundingClientRect();for(const [k,v] of Object.entries(a)){if(!L[k]||!R[v])continue;const x=L[k].getBoundingClientRect(),y=R[v].getBoundingClientRect();const line=document.createElementNS(svg.namespaceURI,'line');for(const [name,val] of Object.entries({x1:x.left+x.width/2-base.left,y1:x.top+x.height/2-base.top,x2:y.left+y.width/2-base.left,y2:y.top+y.height/2-base.top,stroke:'#2563eb','stroke-width':3,'stroke-linecap':'round'}))line.setAttribute(name,val);svg.append(line);}}
-function save(){mapJawabanSiswa[idx]=Object.entries(a).map(([k,v])=>k+'-'+v).join(',');localStorage.setItem('asaj_answers_kls4',JSON.stringify(mapJawabanSiswa));updateWarnaNomorSatuPerSatu(idx);jadwalkanSync();refresh();}
-function refresh(){for(const [k,d] of Object.entries(L)){d.parentElement.classList.toggle('active',selected===k);d.parentElement.classList.toggle('linked',!!a[k]);d.parentElement.setAttribute('aria-pressed',String(selected===k));}for(const [k,d] of Object.entries(R))d.parentElement.classList.toggle('linked',Object.values(a).includes(k));draw();}
-[p.kiri,p.kanan].forEach((list,side)=>list.forEach((v,i)=>{const k=label(side,i),btn=document.createElement('button');btn.type='button';btn.className='match-item';const dot=document.createElement('span');dot.className='match-dot';const content=document.createElement('span');content.className='match-content';const title=document.createElement('strong');title.textContent=k+'. ';content.append(title);const obj=typeof v==='object'?v:{teks:v};if(obj.teks)content.append(document.createTextNode(obj.teks));if(obj.gambar){const img=document.createElement('img');img.alt='Gambar '+k;img.src='https://raw.githubusercontent.com/'+GITHUB_USERNAME+'/'+GITHUB_REPO+'/main/assets/img/'+encodeURIComponent(obj.gambar);img.onload=draw;content.append(img);}btn.append(...(side?[dot,content]:[content,dot]));(side?R:L)[k]=dot;(side?right:left).append(btn);btn.onclick=()=>{if(sedangFinal||sisaWaktuDetik===0)return;if(!side){selected=k;refresh();}else if(selected!==null){for(const id of Object.keys(a))if(a[id]===k)delete a[id];a[selected]=k;selected=null;save();}};}));const reset=document.createElement('button');reset.type='button';reset.className='mt-4 px-4 py-2 border rounded-xl text-sm';reset.textContent='Hapus semua pasangan';reset.onclick=()=>{if(sedangFinal||sisaWaktuDetik===0)return;Object.keys(a).forEach(k=>delete a[k]);selected=null;save();};root.append(reset);if(typeof ResizeObserver!=='undefined'){observerMatch=new ResizeObserver(draw);observerMatch.observe(board);}refresh();}
-
-function bacaPasanganASAJ(q) {
-    let a,b;try{a=JSON.parse(q.pilihan_a);b=JSON.parse(q.pilihan_b);}catch(e){}
-    if(Array.isArray(a)&&Array.isArray(b)&&(a.concat(b).some(v=>v&&typeof v==='object'))){
-      const n=a.length;if(n<2||n>12||b.length<n||b.length>12)throw Error('Jumlah pasangan harus 2–12 dan seimbang.');
-      const clean=v=>{if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Format item pasangan tidak valid.');const teks=String(v.teks||'').trim(),gambar=String(v.gambar||'').trim();if(!teks&&!gambar)throw Error('Item kosong.');if(gambar&&!/^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp)$/i.test(gambar))throw Error('Nama gambar pasangan tidak valid.');return {teks,gambar};};
-      const pairs=String(q.kunci_jawaban??'').toUpperCase().replace(/\s/g,'').split(/[,;]/);
-      const angka=pairs.every(v=>/^\d+-[A-L]$/.test(v));
-      pairs.sort((x,y)=>angka?parseInt(x)-parseInt(y):x.localeCompare(y));
-      if(pairs.length!==n||pairs.some((v,i)=>!(angka?new RegExp('^'+(i+1)+'-[A-'+String.fromCharCode(64+b.length)+']$'):new RegExp('^'+String.fromCharCode(65+i)+'-([1-9]|1[0-2])$')).test(v)||(!angka&&Number(v.split('-')[1])>b.length))||new Set(pairs.map(v=>v.split('-')[1])).size!==n)throw Error('Kunci pasangan tidak lengkap atau duplikat.');
-      return {kiri:a.map(clean),kanan:b.map(clean),pairs,lama:angka,json:true,berbasisGambar:false};
-    }
-
-    const key = String(q.kunci_jawaban || '').toUpperCase().replace(/\s/g,'').split(/[,;]/).filter(Boolean);
-    const lama = key.length > 0 && key.every(v=>/^[1-4]-[A-D]$/.test(v));
-    const baru = key.length > 0 && key.every(v=>/^[A-D]-[1-4]$/.test(v));
-    if (!lama && !baru) throw Error('Kunci pasangan harus berbentuk 1-B,2-A atau A-2,B-1.');
-    const pairs = key.slice().sort();
-    const n = pairs.length;
-    const labelKiri = i=>lama?String(i+1):'ABCD'[i];
-    const labelKanan = i=>lama?'ABCD'[i]:String(i+1);
-    if(n<2 || n>4 || pairs.some((v,i)=>v.split('-')[0]!==labelKiri(i)) || new Set(pairs.map(v=>v.split('-')[1])).size!==n) throw Error('Kunci pasangan harus unik dan lengkap.');
-    function array(v) { try { const a=Array.isArray(v)?v:JSON.parse(v); return Array.isArray(a)?a.map(x=>String(x == null?'':x).trim()):null; } catch(e){return null;} }
-    let kiri=array(q.pilihan_a), kanan=array(q.pilihan_b);
-    const json=!!(kiri && kanan);
-    let berbasisGambar=false;
-    if(!json) {
-        if(!lama) throw Error('Format huruf-angka memerlukan dua array JSON.');
-        // Format lama: pernyataan bernomor di pertanyaan, pilihan A-D di kolom masing-masing.
-        const t=String(q.pertanyaan || '');
-        const matches=Array.from(t.matchAll(/(?:^|[\s;])([1-4])[.)]\s*/g));
-        kiri=matches.map((m,i)=>t.slice(m.index+m[0].length,i+1<matches.length?matches[i+1].index:t.length).replace(/[;\s]+$/,'').trim());
-        if(matches.length!==n || matches.some((m,i)=>Number(m[1])!==i+1)) kiri=[];
-        // Pernyataan dapat berupa objek bernomor pada gambar, termasuk sebelum gambar diunggah.
-        if ((!kiri.length || kiri.some(v=>!v)) && /(?:gambar|ilustrasi|foto|diagram)/i.test(t)) {
-            berbasisGambar=true;
-            kiri=Array.from({length:n},(_,i)=>'Objek pada gambar');
+        // =========================================================================
+        // KEYBOARD ARAB DINAMIS
+        // =========================================================================
+        function pasangKeyboardArab(input, host, boleh) {
+            const toggle = document.createElement('button'); toggle.type = 'button'; toggle.textContent = '⌨ Keyboard Arab'; toggle.style.cssText = 'margin:8px 0;padding:9px 14px;border:1px solid #94a3b8;border-radius:9px;background:#e0edff;color:#163c80'; toggle.setAttribute('aria-expanded', 'false');
+            const panel = document.createElement('div'); panel.hidden = true; panel.style.cssText = 'padding:8px;background:#e8eef6;border-radius:10px;direction:ltr';
+            toggle.onclick = () => { if (!boleh()) return; panel.hidden = !panel.hidden; toggle.setAttribute('aria-expanded', String(!panel.hidden)); };
+            function key(label, value, action) {
+                const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+                b.style.cssText = 'min-height:42px;padding:4px;border:1px solid #aab8ca;border-radius:6px;background:white;color:#172b4d;font-size:20px;flex:1 0 32px';
+                b.addEventListener('pointerdown', e => e.preventDefault());
+                b.onclick = () => {
+                    if (!boleh() || input.disabled || input.readOnly) return;
+                    let a = input.selectionStart ?? input.value.length, z = input.selectionEnd ?? a;
+                    if (action === 'clear') { a = 0; z = input.value.length; }
+                    else if (action === 'delete' && a === z && a > 0) { a -= Array.from(input.value.slice(0, a)).pop().length; }
+                    input.setRangeText(value, a, z, 'end');
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                };
+                return b;
+            }
+            for (const line of ['ض ص ث ق ف غ ع ه خ ح ج د', 'ش س ي ب ل ا ت ن م ك ط', 'ئ ء ؤ ر لا ى ة و ز ظ ذ', 'أ إ آ ٱ', 'َ ِ ُ ْ ّ ً ٍ ٌ ٰ']) {
+                const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px';
+                for (const ch of line.split(' ')) row.append(key(/^[\u064B-\u0652\u0670]$/.test(ch) ? '◌' + ch : ch, ch));
+                panel.append(row);
+            }
+            const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap';
+            row.append(key('Spasi', ' '), key('Hapus huruf', '', 'delete'), key('Hapus semua', '', 'clear'));
+            panel.append(row); host.append(toggle, panel);
+            return { close() { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); } };
         }
-        kanan='abcd'.split('').map(h=>String(q['pilihan_'+h] == null?'':q['pilihan_'+h]).trim());
-        while(kanan.length && !kanan[kanan.length-1]) kanan.pop();
-    }
-    if(kiri.length!==n || kanan.length<n || kanan.length>4 || kiri.concat(kanan).some(v=>!v) || pairs.some(v=>!kanan.some((_,i)=>labelKanan(i)===v.split('-')[1]))) throw Error('Pernyataan atau pilihan pasangan tidak lengkap.');
-    return {kiri,kanan,pairs,lama,json,berbasisGambar};
-}
 
+        function aturKeyboardArabSiswa(input, aktif) {
+            let host = document.getElementById('arab-siswa');
+            if (!host) { host = document.createElement('div'); host.id = 'arab-siswa'; input.after(host); host.kb = pasangKeyboardArab(input, host, () => !sedangFinal && sisaWaktuDetik > 0); }
+            host.hidden = !aktif; host.kb.close(); input.dir = aktif ? 'auto' : 'ltr'; input.style.fontSize = aktif ? '1.5rem' : '';
+        }
+
+        // =========================================================================
+        // RENDERER & SKORING SOAL (PG, PG KOMPLEKS, ISIAN, MENJODOHKAN)
+        // =========================================================================
+        function pecahPG(v) { return String(v || '').toUpperCase().split(/[,;\s]+/).filter(Boolean); }
+        function pasanganMap(v) { return Object.fromEntries(String(v || '').toUpperCase().replace(/\s/g, '').split(/[,;]/).filter(x => /^(?:\d+|[A-L])-(?:\d+|[A-L])$/.test(x)).map(x => x.split('-'))); }
+        function skorSoal(q, v) {
+            const b = Number(q.bobot_nilai) || 0, k = String(q.kunci_jawaban ?? '').trim().toUpperCase();
+            if (!k) return 0;
+            if (q.jenis_soal === 'PILIHAN GANDA KOMPLEKS') { return [...new Set(pecahPG(v))].sort().join(',') === [...new Set(pecahPG(k))].sort().join(',') ? b : 0; }
+            if (q.jenis_soal === 'MENJODOHKAN') { const a = pasanganMap(v), key = pasanganMap(k), ids = Object.keys(key); return ids.length ? b * ids.filter(i => a[i] === key[i]).length / ids.length : 0; }
+            return String(v ?? '').trim().toUpperCase() === k ? b : 0;
+        }
+        function jawabanLengkap(i) {
+            const q = dataSoalUjian[i], v = mapJawabanSiswa[i];
+            if (!q || !v) return false;
+            if (q.jenis_soal === 'MENJODOHKAN') { try { return Object.keys(pasanganMap(v)).length === bacaPasanganASAJ(q).kiri.length; } catch (e) { return false; } }
+            return !!String(v).trim();
+        }
+        let observerMatch;
+        function renderMatch(q, idx) {
+            const root = document.getElementById('wrapper-match'); root.classList.remove('hidden'); root.replaceChildren();
+            if (observerMatch) observerMatch.disconnect();
+            let p; try { p = bacaPasanganASAJ(q); } catch (e) { root.textContent = 'Format soal belum lengkap. Hubungi pengawas.'; return; }
+            document.getElementById('jenis-petunjuk').textContent = 'Klik pernyataan di kiri, lalu pilihan di kanan untuk membuat garis. Klik kembali untuk mengubah pasangan.';
+            let selected = null; const a = pasanganMap(mapJawabanSiswa[idx]);
+            const board = document.createElement('div'); board.className = 'match-board';
+            const left = document.createElement('div'), right = document.createElement('div'); left.className = right.className = 'match-col';
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.classList.add('match-lines');
+            board.append(left, document.createElement('div'), right, svg); root.append(board);
+            const L = {}, R = {};
+            const label = (side, i) => (side === 0 ? p.lama : !p.lama) ? String(i + 1) : String.fromCharCode(65 + i);
+            function draw() {
+                if (!board.isConnected) return;
+                svg.replaceChildren(); const base = board.getBoundingClientRect();
+                for (const [k, v] of Object.entries(a)) {
+                    if (!L[k] || !R[v]) continue;
+                    const x = L[k].getBoundingClientRect(), y = R[v].getBoundingClientRect();
+                    const line = document.createElementNS(svg.namespaceURI, 'line');
+                    for (const [name, val] of Object.entries({ x1: x.left + x.width / 2 - base.left, y1: x.top + x.height / 2 - base.top, x2: y.left + y.width / 2 - base.left, y2: y.top + y.height / 2 - base.top, stroke: '#2563eb', 'stroke-width': 3, 'stroke-linecap': 'round' })) line.setAttribute(name, val);
+                    svg.append(line);
+                }
+            }
+            function save() { mapJawabanSiswa[idx] = Object.entries(a).map(([k, v]) => k + '-' + v).join(','); localStorage.setItem('asaj_answers_kls4', JSON.stringify(mapJawabanSiswa)); updateWarnaNomorSatuPerSatu(idx); jadwalkanSync(); refresh(); }
+            function refresh() {
+                for (const [k, d] of Object.entries(L)) { d.parentElement.classList.toggle('active', selected === k); d.parentElement.classList.toggle('linked', !!a[k]); d.parentElement.setAttribute('aria-pressed', String(selected === k)); }
+                for (const [k, d] of Object.entries(R)) d.parentElement.classList.toggle('linked', Object.values(a).includes(k));
+                draw();
+            }
+            [p.kiri, p.kanan].forEach((list, side) => list.forEach((v, i) => {
+                const k = label(side, i), btn = document.createElement('button'); btn.type = 'button'; btn.className = 'match-item';
+                const dot = document.createElement('span'); dot.className = 'match-dot';
+                const content = document.createElement('span'); content.className = 'match-content';
+                const title = document.createElement('strong'); title.textContent = k + '. '; content.append(title);
+                const obj = typeof v === 'object' ? v : { teks: v };
+                if (obj.teks) content.append(document.createTextNode(obj.teks));
+                if (obj.gambar) { const img = document.createElement('img'); img.alt = 'Gambar ' + k; img.src = 'https://raw.githubusercontent.com/' + GITHUB_USERNAME + '/' + GITHUB_REPO + '/main/assets/img/' + encodeURIComponent(obj.gambar); img.onload = draw; content.append(img); }
+                btn.append(...(side ? [dot, content] : [content, dot])); (side ? R : L)[k] = dot; (side ? right : left).append(btn);
+                btn.onclick = () => { if (sedangFinal || sisaWaktuDetik === 0) return; if (!side) { selected = k; refresh(); } else if (selected !== null) { for (const id of Object.keys(a)) if (a[id] === k) delete a[id]; a[selected] = k; selected = null; save(); } };
+            }));
+            const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'mt-4 px-4 py-2 border rounded-xl text-sm'; reset.textContent = 'Hapus semua pasangan';
+            reset.onclick = () => { if (sedangFinal || sisaWaktuDetik === 0) return; Object.keys(a).forEach(k => delete a[k]); selected = null; save(); };
+            root.append(reset);
+            if (typeof ResizeObserver !== 'undefined') { observerMatch = new ResizeObserver(draw); observerMatch.observe(board); }
+            refresh();
+        }
+
+        function bacaPasanganASAJ(q) {
+            let a, b; try { a = JSON.parse(q.pilihan_a); b = JSON.parse(q.pilihan_b); } catch (e) { }
+            if (Array.isArray(a) && Array.isArray(b) && (a.concat(b).some(v => v && typeof v === 'object'))) {
+                const n = a.length; if (n < 2 || n > 12 || b.length < n || b.length > 12) throw Error('Jumlah pasangan harus 2–12 dan seimbang.');
+                const clean = v => { if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('Format item pasangan tidak valid.'); const teks = String(v.teks || '').trim(), gambar = String(v.gambar || '').trim(); if (!teks && !gambar) throw Error('Item kosong.'); if (gambar && !/^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp)$/i.test(gambar)) throw Error('Nama gambar pasangan tidak valid.'); return { teks, gambar }; };
+                const pairs = String(q.kunci_jawaban ?? '').toUpperCase().replace(/\s/g, '').split(/[,;]/);
+                const angka = pairs.every(v => /^\d+-[A-L]$/.test(v));
+                pairs.sort((x, y) => angka ? parseInt(x) - parseInt(y) : x.localeCompare(y));
+                if (pairs.length !== n || pairs.some((v, i) => !(angka ? new RegExp('^' + (i + 1) + '-[A-' + String.fromCharCode(64 + b.length) + ']$') : new RegExp('^' + String.fromCharCode(65 + i) + '-([1-9]|1[0-2])$')).test(v) || (!angka && Number(v.split('-')[1]) > b.length)) || new Set(pairs.map(v => v.split('-')[1])).size !== n) throw Error('Kunci pasangan tidak lengkap atau duplikat.');
+                return { kiri: a.map(clean), kanan: b.map(clean), pairs, lama: angka, json: true, berbasisGambar: false };
+            }
+
+            const key = String(q.kunci_jawaban || '').toUpperCase().replace(/\s/g, '').split(/[,;]/).filter(Boolean);
+            const lama = key.length > 0 && key.every(v => /^[1-4]-[A-D]$/.test(v));
+            const baru = key.length > 0 && key.every(v => /^[A-D]-[1-4]$/.test(v));
+            if (!lama && !baru) throw Error('Kunci pasangan harus berbentuk 1-B,2-A atau A-2,B-1.');
+            const pairs = key.slice().sort();
+            const n = pairs.length;
+            const labelKiri = i => lama ? String(i + 1) : 'ABCD'[i];
+            const labelKanan = i => lama ? 'ABCD'[i] : String(i + 1);
+            if (n < 2 || n > 4 || pairs.some((v, i) => v.split('-')[0] !== labelKiri(i)) || new Set(pairs.map(v => v.split('-')[1])).size !== n) throw Error('Kunci pasangan harus unik dan lengkap.');
+            function array(v) { try { const a = Array.isArray(v) ? v : JSON.parse(v); return Array.isArray(a) ? a.map(x => String(x == null ? '' : x).trim()) : null; } catch (e) { return null; } }
+            let kiri = array(q.pilihan_a), kanan = array(q.pilihan_b);
+            const json = !!(kiri && kanan);
+            let berbasisGambar = false;
+            if (!json) {
+                if (!lama) throw Error('Format huruf-angka memerlukan dua array JSON.');
+                const t = String(q.pertanyaan || '');
+                const matches = Array.from(t.matchAll(/(?:^|[\s;])([1-4])[.)]\s*/g));
+                kiri = matches.map((m, i) => t.slice(m.index + m[0].length, i + 1 < matches.length ? matches[i + 1].index : t.length).replace(/[;\s]+$/, '').trim());
+                if (matches.length !== n || matches.some((m, i) => Number(m[1]) !== i + 1)) kiri = [];
+                if ((!kiri.length || kiri.some(v => !v)) && /(?:gambar|ilustrasi|foto|diagram)/i.test(t)) {
+                    berbasisGambar = true;
+                    kiri = Array.from({ length: n }, (_, i) => 'Objek pada gambar');
+                }
+                kanan = 'abcd'.split('').map(h => String(q['pilihan_' + h] == null ? '' : q['pilihan_' + h]).trim());
+                while (kanan.length && !kanan[kanan.length - 1]) kanan.pop();
+            }
+            if (kiri.length !== n || kanan.length < n || kanan.length > 4 || kiri.concat(kanan).some(v => !v) || pairs.some(v => !kanan.some((_, i) => labelKanan(i) === v.split('-')[1]))) throw Error('Pernyataan atau pilihan pasangan tidak lengkap.');
+            return { kiri, kanan, pairs, lama, json, berbasisGambar };
+        }
+
+        // =========================================================================
+        // SISTEM ANTI-PINDAH TAB & FULLSCREEN LOCK (CHROMEBOOK & HP)
+        // =========================================================================
+        const MAX_PELANGGARAN = 3;
+        let antiCheatAktif = false;
+        let jumlahPelanggaran = Number(localStorage.getItem("asaj_pelanggaran_kls4") || 0);
+        let debouncePelanggaran = 0;
+
+        function aktifkanAntiCheat() {
+            antiCheatAktif = true;
+            jumlahPelanggaran = Number(localStorage.getItem("asaj_pelanggaran_kls4") || 0);
+
+            if (jumlahPelanggaran >= MAX_PELANGGARAN) {
+                finalisasi();
+                return;
+            }
+
+            if (!document.fullscreenElement) {
+                tampilkanOverlayKunci(
+                    "Mode Layar Penuh Wajib",
+                    "Selama ujian berlangsung, layar harus dalam mode penuh (Fullscreen) dan dilarang membuka tab atau aplikasi lain.",
+                    false
+                );
+            }
+        }
+
+        function kembaliKeLayarPenuh() {
+            const elem = document.documentElement;
+            const reqFS = elem.requestFullscreen || elem.webkitRequestFullscreen || elem.msRequestFullscreen;
+            if (reqFS) {
+                reqFS.call(elem).then(() => {
+                    document.getElementById("anti-cheat-overlay").classList.add("hidden");
+                }).catch(() => {
+                    document.getElementById("anti-cheat-overlay").classList.add("hidden");
+                });
+            } else {
+                document.getElementById("anti-cheat-overlay").classList.add("hidden");
+            }
+        }
+
+        function catatPelanggaran(alasan) {
+            if (!antiCheatAktif || sedangFinal || sisaWaktuDetik <= 0) return;
+
+            const sekarang = Date.now();
+            if (sekarang - debouncePelanggaran < 1500) return;
+            debouncePelanggaran = sekarang;
+
+            const dialogKamera = document.getElementById("camera-optin");
+            if (dialogKamera && dialogKamera.open) return;
+
+            jumlahPelanggaran++;
+            localStorage.setItem("asaj_pelanggaran_kls4", String(jumlahPelanggaran));
+
+            const siswa = JSON.parse(localStorage.getItem("sesi_siswa_asaj_kls4") || "{}");
+            if (siswa.id_siswa) {
+                fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain" },
+                    body: JSON.stringify({
+                        action: "catatPelanggaranASAJ",
+                        id_siswa: siswa.id_siswa,
+                        nama_lengkap: siswa.nama_lengkap || "Siswa",
+                        id_kelas: "KLS-04",
+                        mata_pelajaran: mapelPilihanSiswa,
+                        pelanggaran_ke: jumlahPelanggaran,
+                        keterangan: alasan
+                    })
+                }).catch(() => {});
+            }
+
+            if (jumlahPelanggaran >= MAX_PELANGGARAN) {
+                document.getElementById("anti-cheat-overlay").classList.add("hidden");
+                alert(`Batas maksimal pelanggaran (${MAX_PELANGGARAN}x) tercapai (${alasan}). Ujian Anda otomatis diakhiri dan dikumpulkan!`);
+                finalisasi();
+            } else {
+                tampilkanOverlayKunci(
+                    "Terdeteksi Meninggalkan Ujian!",
+                    `Alasan: ${alasan}. Dilarang berpindah tab, mengecilkan layar, atau membuka aplikasi lain.`,
+                    true
+                );
+            }
+        }
+
+        function tampilkanOverlayKunci(judul, deskripsi, hitungStrike) {
+            document.getElementById("ac-title").innerText = judul;
+            document.getElementById("ac-desc").innerText = deskripsi;
+            const badge = document.getElementById("ac-badge");
+            if (hitungStrike || jumlahPelanggaran > 0) {
+                badge.classList.remove("hidden");
+                document.getElementById("ac-count").innerText = Math.max(1, jumlahPelanggaran);
+                document.getElementById("ac-max").innerText = MAX_PELANGGARAN;
+            } else {
+                badge.classList.add("hidden");
+            }
+            document.getElementById("anti-cheat-overlay").classList.remove("hidden");
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden && antiCheatAktif && !sedangFinal) {
+                catatPelanggaran("Berpindah tab atau menutup layar browser");
+            }
+        });
+
+        window.addEventListener("blur", () => {
+            if (antiCheatAktif && !sedangFinal) {
+                setTimeout(() => {
+                    if (!document.hasFocus()) {
+                        catatPelanggaran("Membuka jendela/aplikasi lain di luar halaman ujian");
+                    }
+                }, 300);
+            }
+        });
+
+        document.addEventListener("fullscreenchange", () => {
+            if (!document.fullscreenElement && antiCheatAktif && !sedangFinal) {
+                catatPelanggaran("Keluar dari mode layar penuh (Fullscreen)");
+            }
+        });
+
+        document.addEventListener("contextmenu", e => {
+            if (antiCheatAktif) e.preventDefault();
+        });
+
+        document.addEventListener("keydown", e => {
+            if (!antiCheatAktif) return;
+            const ctrl = e.ctrlKey || e.metaKey;
+            if ((ctrl && ['t', 'n', 'w', 'c', 'v', 'u', 'p', 's'].includes(e.key.toLowerCase())) || e.key === 'F12') {
+                e.preventDefault();
+            }
+        });
     </script>
 </body>
 </html>
