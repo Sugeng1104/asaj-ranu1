@@ -2,11 +2,14 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dashboard Rekap Nilai Siswa</title>
 
 <style>
 :root{
   --primary:#1e40af;
+  --success:#16a34a;
+  --success-hover:#15803d;
   --secondary:#f1f5f9;
   --accent:#fde047;
 }
@@ -32,16 +35,21 @@ header{
   gap:16px;
   align-items:center;
   margin-bottom:18px;
+  flex-wrap:wrap;
 }
 select{
-  padding:6px 10px;
+  padding:8px 12px;
   font-size:14px;
+  border-radius:6px;
+  border:1px solid #cbd5e1;
+  background:#fff;
 }
 .summary{
   display:flex;
-  gap:16px;
+  gap:12px;
   margin-bottom:18px;
   flex-wrap:wrap;
+  align-items:center;
 }
 .card{
   background:#fff;
@@ -51,16 +59,32 @@ select{
   font-size:15px;
 }
 button{
-  padding:10px 16px;
+  padding:11px 18px;
   border:none;
   background:var(--primary);
   color:white;
   border-radius:8px;
   font-size:14px;
+  font-weight:600;
   cursor:pointer;
+  transition:opacity .2s, background-color .2s;
 }
 button:hover{
-  opacity:.9;
+  opacity:.92;
+}
+button:disabled{
+  opacity:.6;
+  cursor:not-allowed;
+}
+.btn-save{
+  background:var(--success);
+}
+.btn-save:hover{
+  background:var(--success-hover);
+}
+.table-wrap{
+  width:100%;
+  overflow-x:auto;
 }
 table{
   width:100%;
@@ -71,8 +95,12 @@ table{
 }
 th,td{
   border:1px solid #000;
-  padding:6px;
+  padding:6px 8px;
   text-align:center;
+  white-space:nowrap;
+}
+td:nth-child(4){
+  text-align:left;
 }
 thead th{
   background:var(--secondary);
@@ -84,6 +112,25 @@ thead th{
 }
 td:last-child{
   font-weight:700;
+}
+.status-msg{
+  margin-bottom:14px;
+  padding:10px 14px;
+  border-radius:8px;
+  font-size:14px;
+  display:none;
+}
+.status-msg.ok{
+  display:block;
+  background:#dcfce7;
+  color:#166534;
+  border:1px solid #86efac;
+}
+.status-msg.err{
+  display:block;
+  background:#fee2e2;
+  color:#991b1b;
+  border:1px solid #fca5a5;
 }
 footer{
   margin-top:18px;
@@ -100,7 +147,7 @@ footer{
 <div class="container">
 
   <div class="toolbar">
-    <label><b>Filter Kelas:</b></label>
+    <label for="filterKelas"><b>Filter Kelas:</b></label>
     <select id="filterKelas">
       <option value="">Semua Kelas</option>
     </select>
@@ -111,33 +158,38 @@ footer{
     <div class="card">Peserta Ujian: <b id="pesertaUjian">0</b></div>
     <div class="card">Belum Mengerjakan: <b id="belumMengerjakan">0</b></div>
     <button onclick="downloadCSV()">⬇ Unduh Rekap Nilai</button>
+    <button id="btnSimpanRekap" class="btn-save" onclick="simpanRekapKeSheet()">💾 Simpan Rekap</button>
   </div>
 
-  <table id="tabel">
-    <thead>
-      <tr>
-        <th rowspan="2">Rank</th>
-        <th rowspan="2">Kelas</th>
-        <th rowspan="2">ID Siswa</th>
-        <th rowspan="2">Nama</th>
-        <th colspan="10">Nilai</th>
-        <th rowspan="2">Rata-rata</th>
-      </tr>
-      <tr>
-        <th>Agama</th>
-        <th>B. Indonesia</th>
-        <th>Pancasila</th>
-        <th>MTK</th>
-        <th>IPAS</th>
-        <th>Seni</th>
-        <th>Jawa</th>
-        <th>Inggris</th>
-        <th>PJOK</th>
-        <th>BTQ</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  </table>
+  <div id="statusMsg" class="status-msg"></div>
+
+  <div class="table-wrap">
+    <table id="tabel">
+      <thead>
+        <tr>
+          <th rowspan="2">Rank</th>
+          <th rowspan="2">Kelas</th>
+          <th rowspan="2">ID Siswa</th>
+          <th rowspan="2">Nama</th>
+          <th colspan="10">Nilai</th>
+          <th rowspan="2">Rata-rata</th>
+        </tr>
+        <tr>
+          <th>Agama</th>
+          <th>B. Indonesia</th>
+          <th>Pancasila</th>
+          <th>MTK</th>
+          <th>IPAS</th>
+          <th>Seni</th>
+          <th>Jawa</th>
+          <th>Inggris</th>
+          <th>PJOK</th>
+          <th>BTQ</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
 
   <footer>
     Data diambil dari <b>Data_Siswa</b> dan <b>Jawaban_Siswa</b> (status ujian: <b>SELESAI</b>, hasil terakhir; rata-rata seluruh 10 mata pelajaran; mapel belum dikerjakan dihitung 0). Nilai lama belum dikonversi.
@@ -151,45 +203,60 @@ const API_URL =
 
 const filterKelas = document.getElementById("filterKelas");
 const tbody = document.querySelector("#tabel tbody");
+const btnSimpanRekap = document.getElementById("btnSimpanRekap");
+const statusMsg = document.getElementById("statusMsg");
+
+const MAPEL_REKAP = ["Agama", "B. Indonesia", "Pancasila", "MTK", "IPAS", "Seni", "Jawa", "Inggris", "PJOK", "BTQ"];
+let dataTampil = [];
+
+function tampilkanStatus(teks, tipe){
+  statusMsg.textContent = teks;
+  statusMsg.className = "status-msg " + tipe;
+}
 
 function loadData(){
   const kelas = filterKelas.value;
   const url = `${API_URL}?action=dashboardRekapASAJ&kelas=${encodeURIComponent(kelas)}`;
 
   fetch(url)
-    .then(r=>r.json())
-    .then(res=>{
+    .then(r => r.json())
+    .then(res => {
       document.getElementById("totalSiswa").textContent = res.total_siswa;
       document.getElementById("pesertaUjian").textContent = res.peserta_ujian;
       document.getElementById("belumMengerjakan").textContent = res.belum_mengerjakan;
-      if(res.status!=="success")throw Error(res.message||"Gagal mengambil rekap");
+      if(res.status !== "success") throw Error(res.message || "Gagal mengambil rekap");
       renderTable(res.data);
       setupFilter(res.data);
-    }).catch(e=>{console.error(e);alert("Rekap gagal dimuat: "+e.message);});
+    })
+    .catch(e => {
+      console.error(e);
+      tampilkanStatus("Rekap gagal dimuat: " + e.message, "err");
+    });
 }
-
-const MAPEL_REKAP = ["Agama", "B. Indonesia", "Pancasila", "MTK", "IPAS", "Seni", "Jawa", "Inggris", "PJOK", "BTQ"];
 
 function hitungRataDanRank(data){
   const rows = data.map(s => {
     const values = MAPEL_REKAP.map(m => s.nilai?.[m]);
     const valid = v => v != null && String(v).trim() !== "" && Number.isFinite(Number(v));
-    const total = values.reduce((sum,v) => sum + (valid(v) ? Number(v) : 0), 0);
-    return {...s, rata: Math.round(total / MAPEL_REKAP.length * 100) / 100,
-      sudahUjian: values.some(valid)};
+    const total = values.reduce((sum, v) => sum + (valid(v) ? Number(v) : 0), 0);
+    return {
+      ...s,
+      rata: Math.round(total / MAPEL_REKAP.length * 100) / 100,
+      sudahUjian: values.some(valid)
+    };
   });
-  rows.sort((a,b) => Number(b.sudahUjian)-Number(a.sudahUjian) || b.rata-a.rata || String(a.nama).localeCompare(String(b.nama)));
+  rows.sort((a, b) => Number(b.sudahUjian) - Number(a.sudahUjian) || b.rata - a.rata || String(a.nama).localeCompare(String(b.nama)));
   let rank = 0;
-  return rows.map(s => ({...s, rank: s.sudahUjian ? ++rank : null}));
+  return rows.map(s => ({ ...s, rank: s.sudahUjian ? ++rank : null }));
 }
 
 function renderTable(data){
-  data = hitungRataDanRank(data);
-  tbody.innerHTML="";
-  data.forEach(s=>{
-    const tr=document.createElement("tr");
-    if(s.rank!=null && s.rank<=3) tr.classList.add("rank-"+s.rank);
-    tr.innerHTML=`
+  dataTampil = hitungRataDanRank(data);
+  tbody.innerHTML = "";
+  dataTampil.forEach(s => {
+    const tr = document.createElement("tr");
+    if(s.rank != null && s.rank <= 3) tr.classList.add("rank-" + s.rank);
+    tr.innerHTML = `
       <td>${s.rank ?? "—"}</td>
       <td>${s.id_kelas}</td>
       <td>${s.id_siswa}</td>
@@ -211,30 +278,74 @@ function renderTable(data){
 }
 
 function setupFilter(data){
-  if(filterKelas.options.length>1) return;
-  const kelasSet=new Set(data.map(d=>d.id_kelas));
-  kelasSet.forEach(k=>{
-    const o=document.createElement("option");
-    o.value=k; o.textContent=k;
+  if(filterKelas.options.length > 1) return;
+  const kelasSet = new Set(data.map(d => d.id_kelas));
+  kelasSet.forEach(k => {
+    const o = document.createElement("option");
+    o.value = k;
+    o.textContent = k;
     filterKelas.appendChild(o);
   });
 }
 
 function downloadCSV(){
-  let csv="Rank,Kelas,ID Siswa,Nama,Agama,B. Indonesia,Pancasila,MTK,IPAS,Seni,Jawa,Inggris,PJOK,BTQ,Rata-rata\n";
-  document.querySelectorAll("#tabel tbody tr").forEach(tr=>{
-    const row=[...tr.children].map(td=>`"${td.innerText}"`);
-    csv+=row.join(",")+"\n";
+  let csv = "Rank,Kelas,ID Siswa,Nama,Agama,B. Indonesia,Pancasila,MTK,IPAS,Seni,Jawa,Inggris,PJOK,BTQ,Rata-rata\n";
+  document.querySelectorAll("#tabel tbody tr").forEach(tr => {
+    const row = [...tr.children].map(td => `"${td.innerText.replace(/"/g, '""')}"`);
+    csv += row.join(",") + "\n";
   });
-  const blob=new Blob([csv],{type:"text/csv"});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");
-  a.href=url;
-  a.download="rekap_nilai_siswa.csv";
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "rekap_nilai_siswa.csv";
   a.click();
+  URL.revokeObjectURL(url);
 }
 
-filterKelas.addEventListener("change",loadData);
+async function simpanRekapKeSheet(){
+  if(!dataTampil.length){
+    tampilkanStatus("Belum ada data rekap untuk disimpan.", "err");
+    return;
+  }
+
+  const labelAsli = btnSimpanRekap.textContent;
+  btnSimpanRekap.disabled = true;
+  btnSimpanRekap.textContent = "⏳ Menyimpan...";
+  statusMsg.className = "status-msg";
+
+  try {
+    const payload = {
+      action: "simpanRekapSheetASAJ",
+      id_kelas: filterKelas.value || "",
+      rows: dataTampil.map(s => ({
+        rank: s.rank ?? "",
+        id_kelas: s.id_kelas ?? "",
+        id_siswa: s.id_siswa ?? "",
+        nama: s.nama ?? "",
+        nilai: s.nilai || {},
+        rata: s.rata ?? ""
+      }))
+    };
+
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    }).then(r => r.json());
+
+    if(res.status !== "success") throw Error(res.message || "Gagal menyimpan rekap ke Spreadsheet.");
+    tampilkanStatus(`✅ ${res.message} (${res.jumlah_baris} siswa pada sheet "${res.sheet_name}")`, "ok");
+  } catch(e){
+    console.error(e);
+    tampilkanStatus("❌ Gagal menyimpan rekap: " + e.message, "err");
+  } finally {
+    btnSimpanRekap.disabled = false;
+    btnSimpanRekap.textContent = labelAsli;
+  }
+}
+
+filterKelas.addEventListener("change", loadData);
 loadData();
 </script>
 
