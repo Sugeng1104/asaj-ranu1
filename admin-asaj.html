@@ -1017,6 +1017,19 @@ function bacaPasanganASAJ(q) {
         });
     }
 
+    function hitungKtpSesuaiAturan(nilai) {
+        const n = Number(nilai);
+        if (!Number.isFinite(n)) return '—';
+        const bulat = Math.round(n);
+
+        if (bulat >= 91) return 80;
+        if (bulat >= 76 && bulat <= 80) return 75;
+        if (bulat >= 71 && bulat <= 75) return 70;
+        if (bulat >= 61 && bulat <= 70) return 60;
+        if (bulat <= 60) return bulat; // tanpa 2 angka di belakang koma
+        return 80; // untuk rentang 81–90
+    }
+
     function muatKKTPMurid() {
         const tbody = document.getElementById('tabelKKTPBody');
         const info = document.getElementById('infoKKTP');
@@ -1041,12 +1054,11 @@ function bacaPasanganASAJ(q) {
 
             tbody.innerHTML = "";
             res.data.forEach(item => {
-                // Baca item.ktp (dan fallback ke item.kktp jika masih pakai cache lama)
-                const nilaiKtp = item.ktp !== undefined ? item.ktp : item.kktp;
-                const ktpNum = Number(nilaiKtp);
-                const ktpTampil = Number.isFinite(ktpNum)
-                    ? (Number.isInteger(ktpNum) ? ktpNum : ktpNum.toFixed(2))
-                    : '—';
+                const dasarHitung = item.hasil_hitung !== undefined
+                    ? item.hasil_hitung
+                    : (item.rata_rata !== undefined ? (Number(item.rata_rata) / 75) * 100 : (item.ktp !== undefined ? item.ktp : item.kktp));
+
+                const ktpTampil = hitungKtpSesuaiAturan(dasarHitung);
 
                 tbody.innerHTML += `<tr>
                     <td>${escJ(item.rank)}</td>
