@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght=400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
   
   <style>
     body {
@@ -32,6 +32,32 @@
     .nav-tabs .nav-link { color: #94a3b8; border: none; font-weight: bold; }
     .nav-tabs .nav-link.active { background-color: #1e293b; color: #3b82f6; border: 1px solid #334155; border-bottom: none; }
     .nav-tabs { border-bottom: 1px solid #334155; }
+
+    /* Tabel KKTP Murid dengan garis hitam */
+    .table-kktp {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: #ffffff;
+      color: #111827;
+      border: 2px solid #000000;
+      font-size: 14px;
+    }
+    .table-kktp th,
+    .table-kktp td {
+      border: 1px solid #000000;
+      padding: 8px 12px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .table-kktp thead th {
+      background-color: #e2e8f0;
+      color: #000000;
+      font-weight: 700;
+    }
+    .table-kktp td.nama-kktp {
+      text-align: left;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-center items-center p-4 text-white relative">
@@ -115,6 +141,9 @@
         </li>
         <li class="nav-item">
             <button class="nav-link" id="nilai-tab" data-bs-toggle="tab" data-bs-target="#nilai-panel" type="button" onclick="muatRekapNilai()"><i class="fa-solid fa-square-poll-vertical text-success"></i> Rekap Nilai</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" id="kktp-tab" data-bs-toggle="tab" data-bs-target="#kktp-panel" type="button" onclick="muatKKTPMurid()"><i class="fa-solid fa-chart-line text-info"></i> KKTP Murid</button>
         </li>
     </ul>
 
@@ -345,6 +374,35 @@
             </div>
         </div>
 
+        <div class="tab-pane fade" id="kktp-panel">
+            <div class="card p-4 mb-4">
+                <div class="d-flex flex-column sm:flex-row justify-content-between align-items-start sm:align-items-center gap-2 mb-3">
+                    <div>
+                        <h4 class="mb-1 text-white text-lg font-bold"><i class="fa-solid fa-chart-line text-info"></i> KKTP Murid</h4>
+                        <p class="small text-slate-300 mb-0" id="infoKKTP">Sumber data: sheet <b>Rekap_Nilai</b> | KKTP Kelas = Jumlah Rata-rata ÷ 22 | KKTP = (Rata-rata ÷ 75) × 100</p>
+                    </div>
+                    <button type="button" class="btn btn-info btn-sm fw-bold text-slate-900 border-0 px-3" onclick="muatKKTPMurid()">
+                        <i class="fa-solid fa-rotate"></i> Muat Ulang
+                    </button>
+                </div>
+                <div class="table-responsive bg-white p-2 rounded">
+                    <table class="table-kktp">
+                        <thead>
+                            <tr>
+                                <th style="width: 70px;">Rank</th>
+                                <th>Nama</th>
+                                <th style="width: 140px;">KKTP Kelas</th>
+                                <th style="width: 120px;">KKTP</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelKKTPBody">
+                            <tr><td colspan="4" class="text-center">Klik tab KKTP Murid untuk memuat data.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
     </div>
   </div>
 
@@ -492,7 +550,6 @@
     function cekSaklarMapelAktif() {
       muatKameraASAJ();
       const displayStatus = document.getElementById('txtMapelAktifSekarang');
-      // Mengubah GET parameter agar sesuai dengan handler doGet perbaikan di GAS
       fetch(`${API_URL}?action=getMapelAktif&id_kelas=${encodeURIComponent(kelasAktifGlobal.id)}`)
       .then(res => res.json())
       .then(data => {
@@ -679,12 +736,10 @@ function bacaPasanganASAJ(q) {
     let berbasisGambar=false;
     if(!json) {
         if(!lama) throw Error('Format huruf-angka memerlukan dua array JSON.');
-        // Format lama: pernyataan bernomor di pertanyaan, pilihan A-D di kolom masing-masing.
         const t=String(q.pertanyaan || '');
         const matches=Array.from(t.matchAll(/(?:^|[\s;])([1-4])[.)]\s*/g));
         kiri=matches.map((m,i)=>t.slice(m.index+m[0].length,i+1<matches.length?matches[i+1].index:t.length).replace(/[;\s]+$/,'').trim());
         if(matches.length!==n || matches.some((m,i)=>Number(m[1])!==i+1)) kiri=[];
-        // Pernyataan dapat berupa objek bernomor pada gambar, termasuk sebelum gambar diunggah.
         if ((!kiri.length || kiri.some(v=>!v)) && /(?:gambar|ilustrasi|foto|diagram)/i.test(t)) {
             berbasisGambar=true;
             kiri=Array.from({length:n},(_,i)=>'Objek pada gambar');
@@ -959,6 +1014,43 @@ function bacaPasanganASAJ(q) {
         })
         .catch(() => {
             tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger">Gagal memuat rekap nilai.</td></tr>`;
+        });
+    }
+
+    function muatKKTPMurid() {
+        const tbody = document.getElementById('tabelKKTPBody');
+        const info = document.getElementById('infoKKTP');
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center">Memuat data KKTP dari sheet Rekap_Nilai...</td></tr>`;
+
+        fetch(`${API_URL}?action=ambilKKTPMurid&id_kelas=${encodeURIComponent(kelasAktifGlobal.id || '')}`)
+        .then(res => res.json())
+        .then(res => {
+            if (res.status !== 'success') {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger fw-bold">${escJ(res.message || 'Gagal memuat data KKTP.')}</td></tr>`;
+                return;
+            }
+
+            if (info) {
+                info.innerHTML = `Sumber data: sheet <b>${escJ(res.sheet_sumber || 'Rekap_Nilai')}</b> | Akumulasi Rata-rata: <b>${Number(res.total_rata_rata || 0).toFixed(2)}</b> | KKTP Kelas (÷ 22): <b>${Number(res.kktp_kelas || 0).toFixed(2)}</b>`;
+            }
+
+            if (!res.data || res.data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center">Belum ada data murid di sheet Rekap_Nilai.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = "";
+            res.data.forEach(item => {
+                tbody.innerHTML += `<tr>
+                    <td>${escJ(item.rank)}</td>
+                    <td class="nama-kktp">${escJ(item.nama)}</td>
+                    <td>${Number(item.kktp_kelas).toFixed(2)}</td>
+                    <td><b>${Number(item.kktp).toFixed(2)}</b></td>
+                </tr>`;
+            });
+        })
+        .catch(() => {
+            tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger fw-bold">Gagal terhubung ke server untuk memuat KKTP Murid.</td></tr>`;
         });
     }
   
