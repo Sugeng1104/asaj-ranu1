@@ -379,7 +379,7 @@
                 <div class="d-flex flex-column sm:flex-row justify-content-between align-items-start sm:align-items-center gap-2 mb-3">
                     <div>
                         <h4 class="mb-1 text-white text-lg font-bold"><i class="fa-solid fa-chart-line text-info"></i> KKTP Murid</h4>
-                        <p class="small text-slate-300 mb-0" id="infoKKTP">Sumber data: sheet <b>Rekap_Nilai</b> | KKTP Kelas = Jumlah Rata-rata ÷ 22 | KKTP = (Rata-rata ÷ 75) × 100</p>
+                        <p class="small text-slate-300 mb-0" id="infoKKTP">Sumber data: sheet <b>Rekap_Nilai</b> | KKTP Kelas = Jumlah Rata-rata ÷ 22 | KTP = hasil konversi dari (Rata-rata ÷ 75) × 100</p>
                     </div>
                     <button type="button" class="btn btn-info btn-sm fw-bold text-slate-900 border-0 px-3" onclick="muatKKTPMurid()">
                         <i class="fa-solid fa-rotate"></i> Muat Ulang
@@ -392,7 +392,7 @@
                                 <th style="width: 70px;">Rank</th>
                                 <th>Nama</th>
                                 <th style="width: 140px;">KKTP Kelas</th>
-                                <th style="width: 120px;">KKTP</th>
+                                <th style="width: 120px;">KTP</th>
                             </tr>
                         </thead>
                         <tbody id="tabelKKTPBody">
@@ -1020,13 +1020,13 @@ function bacaPasanganASAJ(q) {
     function muatKKTPMurid() {
         const tbody = document.getElementById('tabelKKTPBody');
         const info = document.getElementById('infoKKTP');
-        tbody.innerHTML = `<tr><td colspan="4" class="text-center">Memuat data KKTP dari sheet Rekap_Nilai...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center">Memuat data KTP dari sheet Rekap_Nilai...</td></tr>`;
 
         fetch(`${API_URL}?action=ambilKKTPMurid&id_kelas=${encodeURIComponent(kelasAktifGlobal.id || '')}`)
         .then(res => res.json())
         .then(res => {
             if (res.status !== 'success') {
-                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger fw-bold">${escJ(res.message || 'Gagal memuat data KKTP.')}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger fw-bold">${escJ(res.message || 'Gagal memuat data KTP.')}</td></tr>`;
                 return;
             }
 
@@ -1041,16 +1041,23 @@ function bacaPasanganASAJ(q) {
 
             tbody.innerHTML = "";
             res.data.forEach(item => {
+                // Baca item.ktp (dan fallback ke item.kktp jika masih pakai cache lama)
+                const nilaiKtp = item.ktp !== undefined ? item.ktp : item.kktp;
+                const ktpNum = Number(nilaiKtp);
+                const ktpTampil = Number.isFinite(ktpNum)
+                    ? (Number.isInteger(ktpNum) ? ktpNum : ktpNum.toFixed(2))
+                    : '—';
+
                 tbody.innerHTML += `<tr>
                     <td>${escJ(item.rank)}</td>
                     <td class="nama-kktp">${escJ(item.nama)}</td>
-                    <td>${Number(item.kktp_kelas).toFixed(2)}</td>
-                    <td><b>${Number(item.kktp).toFixed(2)}</b></td>
+                    <td>${Number(item.kktp_kelas || 0).toFixed(2)}</td>
+                    <td><b>${ktpTampil}</b></td>
                 </tr>`;
             });
         })
         .catch(() => {
-            tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger fw-bold">Gagal terhubung ke server untuk memuat KKTP Murid.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger fw-bold">Gagal terhubung ke server untuk memuat KTP Murid.</td></tr>`;
         });
     }
   
