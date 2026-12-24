@@ -293,8 +293,8 @@
                                 </div>
                             </div>
 
-<div id="containerJodoh" class="hidden mb-3"><label>Pasangan (2–12)</label><div id="barisJodoh"></div><button type="button" class="btn btn-outline-info btn-sm" onclick="tambahJodoh()">+ Pasangan</button> <button type="button" class="btn btn-outline-warning btn-sm" onclick="hapusJodoh()">− Pasangan</button><div id="previewJodoh" class="mt-2"></div><button type="button" class="btn btn-outline-light btn-sm mt-2" onclick="previewPasangan()">Pratinjau</button></div>
-<div id="containerKunciKompleks" class="hidden mb-2">Kunci benar: <label class="me-2"><input type="checkbox" class="kunciKompleks" value="A"> A</label><label class="me-2"><input type="checkbox" class="kunciKompleks" value="B"> B</label><label class="me-2"><input type="checkbox" class="kunciKompleks" value="C"> C</label><label class="me-2"><input type="checkbox" class="kunciKompleks" value="D"> D</label></div>
+                            <div id="containerJodoh" class="hidden mb-3"><label>Pasangan (2–12)</label><div id="barisJodoh"></div><button type="button" class="btn btn-outline-info btn-sm" onclick="tambahJodoh()">+ Pasangan</button> <button type="button" class="btn btn-outline-warning btn-sm" onclick="hapusJodoh()">− Pasangan</button><div id="previewJodoh" class="mt-2"></div><button type="button" class="btn btn-outline-light btn-sm mt-2" onclick="previewPasangan()">Pratinjau</button></div>
+                            <div id="containerKunciKompleks" class="hidden mb-2">Kunci benar: <label class="me-2"><input type="checkbox" class="kunciKompleks" value="A"> A</label><label class="me-2"><input type="checkbox" class="kunciKompleks" value="B"> B</label><label class="me-2"><input type="checkbox" class="kunciKompleks" value="C"> C</label><label class="me-2"><input type="checkbox" class="kunciKompleks" value="D"> D</label></div>
                             <div id="containerKunciBiasa" class="mb-2">
                                 <label class="form-label small text-slate-300">Kunci Jawaban</label>
                                 <input type="text" id="soalKunci" class="form-control form-control-sm" required>
@@ -381,12 +381,19 @@
                         <h4 class="mb-1 text-white text-lg font-bold"><i class="fa-solid fa-chart-line text-info"></i> KKTP Murid</h4>
                         <p class="small text-slate-300 mb-0" id="infoKKTP">Sumber data: sheet <b>Rekap_Nilai</b> | KKTP Kelas = Jumlah Rata-rata ÷ 22 | KTP = hasil konversi dari (Rata-rata ÷ 75) × 100</p>
                     </div>
-                    <button type="button" class="btn btn-info btn-sm fw-bold text-slate-900 border-0 px-3" onclick="muatKKTPMurid()">
-                        <i class="fa-solid fa-rotate"></i> Muat Ulang
-                    </button>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <!-- Tombol Kirim KTP (Hijau, di sebelah kiri tombol Muat Ulang) -->
+                        <button id="btnKirimKTP" type="button" class="btn btn-success btn-sm fw-bold text-white border-0 px-3" onclick="kirimDataKTP()">
+                            <i class="fa-solid fa-paper-plane me-1"></i> Kirim KTP
+                        </button>
+                        <button type="button" class="btn btn-info btn-sm fw-bold text-slate-900 border-0 px-3" onclick="muatKKTPMurid()">
+                            <i class="fa-solid fa-rotate me-1"></i> Muat Ulang
+                        </button>
+                    </div>
                 </div>
+
                 <div class="table-responsive bg-white p-2 rounded">
-                    <table class="table-kktp">
+                    <table id="tabelKKTP" class="table-kktp">
                         <thead>
                             <tr>
                                 <th style="width: 70px;">Rank</th>
@@ -399,6 +406,40 @@
                             <tr><td colspan="4" class="text-center">Klik tab KKTP Murid untuk memuat data.</td></tr>
                         </tbody>
                     </table>
+                </div>
+
+                <!-- Rumus Penghitungan KKTP Kelas dan Rumus Penentuan KTP -->
+                <div class="row g-3 mt-3">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-3 bg-slate-900 border border-slate-700 h-100">
+                            <h6 class="text-info fw-bold mb-2">
+                                <i class="fa-solid fa-calculator me-1"></i> Rumus Penghitungan KKTP Kelas
+                            </h6>
+                            <div class="bg-slate-800 border border-slate-600 rounded-2 px-3 py-2 font-monospace text-warning small mb-2">
+                                KKTP Kelas = Jumlah Akumulasi Rata-rata Murid &divide; 22
+                            </div>
+                            <p class="small text-slate-300 mb-0">
+                                Diambil dari total seluruh nilai kolom <b>Rata-rata</b> pada sheet <b>Rekap_Nilai</b>, lalu dibagi <b>22</b> dan dibulatkan 2 angka di belakang koma.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-3 bg-slate-900 border border-slate-700 h-100">
+                            <h6 class="text-success fw-bold mb-2">
+                                <i class="fa-solid fa-list-check me-1"></i> Rumus Penentuan KTP
+                            </h6>
+                            <div class="bg-slate-800 border border-slate-600 rounded-2 px-3 py-2 font-monospace text-warning small mb-2">
+                                Hasil Hitung = (Rata-rata Murid &divide; 75) &times; 100
+                            </div>
+                            <ul class="small text-slate-300 mb-0 ps-3">
+                                <li>Hasil hitung <b>&ge; 91</b> (dan 81–90) &rarr; KTP tertulis <b>80</b></li>
+                                <li>Hasil hitung <b>76 – 80</b> &rarr; KTP tertulis <b>75</b></li>
+                                <li>Hasil hitung <b>71 – 75</b> &rarr; KTP tertulis <b>70</b></li>
+                                <li>Hasil hitung <b>61 – 70</b> &rarr; KTP tertulis <b>60</b></li>
+                                <li>Hasil hitung <b>&le; 60</b> &rarr; sesuai hasil hitung (bilangan bulat, tanpa desimal)</li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -413,6 +454,8 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbxZO_VfKAa8VC8SpAr-jIhYa82wpeHqTH6iYVJV6uclV1YpYRL7QeqboB6v2Z6Apd1i-A/exec';
+    // Ganti dengan URL hasil deploy Google Apps Script kode_ktp.gs (terpisah dari kode.gs utama)
+    const URL_WEBAPP_KODE_KTP = 'PASTE_URL_WEB_APP_KODE_KTP_DI_SINI';
     
     const GITHUB_USER = 'sugeng1104';
     const GITHUB_REPO = 'asaj-ranu1';
@@ -709,47 +752,47 @@
         document.getElementById('containerKunciBiasa').classList.toggle('hidden', kompleks || jodoh);
         document.getElementById('soalKunci').required = !kompleks && !jodoh;
     }
-function bacaPasanganASAJ(q) {
-    let a,b;try{a=JSON.parse(q.pilihan_a);b=JSON.parse(q.pilihan_b);}catch(e){}
-    if(Array.isArray(a)&&Array.isArray(b)&&(a.concat(b).some(v=>v&&typeof v==='object'))){
-      const n=a.length;if(n<2||n>12||b.length<n||b.length>12)throw Error('Jumlah pasangan harus 2–12 dan seimbang.');
-      const clean=v=>{if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Format item pasangan tidak valid.');const teks=String(v.teks||'').trim(),gambar=String(v.gambar||'').trim();if(!teks&&!gambar)throw Error('Item kosong.');if(gambar&&!/^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp)$/i.test(gambar))throw Error('Nama gambar pasangan tidak valid.');return {teks,gambar};};
-      const pairs=String(q.kunci_jawaban||'').toUpperCase().replace(/\s/g,'').split(/[,;]/);
-      const angka=pairs.every(v=>/^\d+-[A-L]$/.test(v));
-      pairs.sort((x,y)=>angka?parseInt(x)-parseInt(y):x.localeCompare(y));
-      if(pairs.length!==n||pairs.some((v,i)=>!(angka?new RegExp('^'+(i+1)+'-[A-'+String.fromCharCode(64+b.length)+']$'):new RegExp('^'+String.fromCharCode(65+i)+'-([1-9]|1[0-2])$')).test(v)||(!angka&&Number(v.split('-')[1])>b.length))||new Set(pairs.map(v=>v.split('-')[1])).size!==n)throw Error('Kunci pasangan tidak lengkap atau duplikat.');
-      return {kiri:a.map(clean),kanan:b.map(clean),pairs,lama:angka,json:true,berbasisGambar:false};
-    }
-
-    const key = String(q.kunci_jawaban || '').toUpperCase().replace(/\s/g,'').split(/[,;]/).filter(Boolean);
-    const lama = key.length > 0 && key.every(v=>/^[1-4]-[A-D]$/.test(v));
-    const baru = key.length > 0 && key.every(v=>/^[A-D]-[1-4]$/.test(v));
-    if (!lama && !baru) throw Error('Kunci pasangan harus berbentuk 1-B,2-A atau A-2,B-1.');
-    const pairs = key.slice().sort();
-    const n = pairs.length;
-    const labelKiri = i=>lama?String(i+1):'ABCD'[i];
-    const labelKanan = i=>lama?'ABCD'[i]:String(i+1);
-    if(n<2 || n>4 || pairs.some((v,i)=>v.split('-')[0]!==labelKiri(i)) || new Set(pairs.map(v=>v.split('-')[1])).size!==n) throw Error('Kunci pasangan harus unik dan lengkap.');
-    function array(v) { try { const a=Array.isArray(v)?v:JSON.parse(v); return Array.isArray(a)?a.map(x=>String(x == null?'':x).trim()):null; } catch(e){return null;} }
-    let kiri=array(q.pilihan_a), kanan=array(q.pilihan_b);
-    const json=!!(kiri && kanan);
-    let berbasisGambar=false;
-    if(!json) {
-        if(!lama) throw Error('Format huruf-angka memerlukan dua array JSON.');
-        const t=String(q.pertanyaan || '');
-        const matches=Array.from(t.matchAll(/(?:^|[\s;])([1-4])[.)]\s*/g));
-        kiri=matches.map((m,i)=>t.slice(m.index+m[0].length,i+1<matches.length?matches[i+1].index:t.length).replace(/[;\s]+$/,'').trim());
-        if(matches.length!==n || matches.some((m,i)=>Number(m[1])!==i+1)) kiri=[];
-        if ((!kiri.length || kiri.some(v=>!v)) && /(?:gambar|ilustrasi|foto|diagram)/i.test(t)) {
-            berbasisGambar=true;
-            kiri=Array.from({length:n},(_,i)=>'Objek pada gambar');
+    function bacaPasanganASAJ(q) {
+        let a,b;try{a=JSON.parse(q.pilihan_a);b=JSON.parse(q.pilihan_b);}catch(e){}
+        if(Array.isArray(a)&&Array.isArray(b)&&(a.concat(b).some(v=>v&&typeof v==='object'))){
+          const n=a.length;if(n<2||n>12||b.length<n||b.length>12)throw Error('Jumlah pasangan harus 2–12 dan seimbang.');
+          const clean=v=>{if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Format item pasangan tidak valid.');const teks=String(v.teks||'').trim(),gambar=String(v.gambar||'').trim();if(!teks&&!gambar)throw Error('Item kosong.');if(gambar&&!/^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp)$/i.test(gambar))throw Error('Nama gambar pasangan tidak valid.');return {teks,gambar};};
+          const pairs=String(q.kunci_jawaban||'').toUpperCase().replace(/\s/g,'').split(/[,;]/);
+          const angka=pairs.every(v=>/^\d+-[A-L]$/.test(v));
+          pairs.sort((x,y)=>angka?parseInt(x)-parseInt(y):x.localeCompare(y));
+          if(pairs.length!==n||pairs.some((v,i)=>!(angka?new RegExp('^'+(i+1)+'-[A-'+String.fromCharCode(64+b.length)+']$'):new RegExp('^'+String.fromCharCode(65+i)+'-([1-9]|1[0-2])$')).test(v)||(!angka&&Number(v.split('-')[1])>b.length))||new Set(pairs.map(v=>v.split('-')[1])).size!==n)throw Error('Kunci pasangan tidak lengkap atau duplikat.');
+          return {kiri:a.map(clean),kanan:b.map(clean),pairs,lama:angka,json:true,berbasisGambar:false};
         }
-        kanan='abcd'.split('').map(h=>String(q['pilihan_'+h] == null?'':q['pilihan_'+h]).trim());
-        while(kanan.length && !kanan[kanan.length-1]) kanan.pop();
+
+        const key = String(q.kunci_jawaban || '').toUpperCase().replace(/\s/g,'').split(/[,;]/).filter(Boolean);
+        const lama = key.length > 0 && key.every(v=>/^[1-4]-[A-D]$/.test(v));
+        const baru = key.length > 0 && key.every(v=>/^[A-D]-[1-4]$/.test(v));
+        if (!lama && !baru) throw Error('Kunci pasangan harus berbentuk 1-B,2-A atau A-2,B-1.');
+        const pairs = key.slice().sort();
+        const n = pairs.length;
+        const labelKiri = i=>lama?String(i+1):'ABCD'[i];
+        const labelKanan = i=>lama?'ABCD'[i]:String(i+1);
+        if(n<2 || n>4 || pairs.some((v,i)=>v.split('-')[0]!==labelKiri(i)) || new Set(pairs.map(v=>v.split('-')[1])).size!==n) throw Error('Kunci pasangan harus unik dan lengkap.');
+        function array(v) { try { const a=Array.isArray(v)?v:JSON.parse(v); return Array.isArray(a)?a.map(x=>String(x == null?'':x).trim()):null; } catch(e){return null;} }
+        let kiri=array(q.pilihan_a), kanan=array(q.pilihan_b);
+        const json=!!(kiri && kanan);
+        let berbasisGambar=false;
+        if(!json) {
+            if(!lama) throw Error('Format huruf-angka memerlukan dua array JSON.');
+            const t=String(q.pertanyaan || '');
+            const matches=Array.from(t.matchAll(/(?:^|[\s;])([1-4])[.)]\s*/g));
+            kiri=matches.map((m,i)=>t.slice(m.index+m[0].length,i+1<matches.length?matches[i+1].index:t.length).replace(/[;\s]+$/,'').trim());
+            if(matches.length!==n || matches.some((m,i)=>Number(m[1])!==i+1)) kiri=[];
+            if ((!kiri.length || kiri.some(v=>!v)) && /(?:gambar|ilustrasi|foto|diagram)/i.test(t)) {
+                berbasisGambar=true;
+                kiri=Array.from({length:n},(_,i)=>'Objek pada gambar');
+            }
+            kanan='abcd'.split('').map(h=>String(q['pilihan_'+h] == null?'':q['pilihan_'+h]).trim());
+            while(kanan.length && !kanan[kanan.length-1]) kanan.pop();
+        }
+        if(kiri.length!==n || kanan.length<n || kanan.length>4 || kiri.concat(kanan).some(v=>!v) || pairs.some(v=>!kanan.some((_,i)=>labelKanan(i)===v.split('-')[1]))) throw Error('Pernyataan atau pilihan pasangan tidak lengkap.');
+        return {kiri,kanan,pairs,lama,json,berbasisGambar};
     }
-    if(kiri.length!==n || kanan.length<n || kanan.length>4 || kiri.concat(kanan).some(v=>!v) || pairs.some(v=>!kanan.some((_,i)=>labelKanan(i)===v.split('-')[1]))) throw Error('Pernyataan atau pilihan pasangan tidak lengkap.');
-    return {kiri,kanan,pairs,lama,json,berbasisGambar};
-}
 
     function validasiSoalBaru(soal) {
         const jenis = String(soal.jenis_soal || 'PILIHAN GANDA').trim().toUpperCase();
@@ -907,11 +950,12 @@ function bacaPasanganASAJ(q) {
                     
                     if (soal.jenis_soal === 'MENJODOHKAN') {
                         try {
-                            const p = bacaPasanganASAJ(soal), {kiri,kanan}=p;
-                            const aman = v => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+                            const p = bacaPasanganASAJ(soal);
                             opsiHtml = renderPasanganJ(p,soal,mapel)+(p.berbasisGambar&&!soal.gambar?'<div class="text-warning">Gambar soal belum diunggah.</div>':'');
-                        } catch(e) { const aman = v => String(v == null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-                            opsiHtml = '<div class="mt-1">'+ 'abcd'.split('').filter(h=>String(soal['pilihan_'+h]||'').trim()).map(h=>`<div>${h.toUpperCase()}. ${aman(soal['pilihan_'+h])}</div>`).join('')+'</div><div class="text-warning">'+aman(e.message)+'</div>'; }
+                        } catch(e) {
+                            const aman = v => String(v == null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+                            opsiHtml = '<div class="mt-1">'+ 'abcd'.split('').filter(h=>String(soal['pilihan_'+h]||'').trim()).map(h=>`<div>${h.toUpperCase()}. ${aman(soal['pilihan_'+h])}</div>`).join('')+'</div><div class="text-warning">'+aman(e.message)+'</div>';
+                        }
                     }
                     let imageSection = "";
                     if(soal.gambar && soal.gambar.trim() !== "") {
@@ -1071,6 +1115,70 @@ function bacaPasanganASAJ(q) {
         .catch(() => {
             tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger fw-bold">Gagal terhubung ke server untuk memuat KTP Murid.</td></tr>`;
         });
+    }
+
+    async function kirimDataKTP() {
+        const btn = document.getElementById('btnKirimKTP');
+        const table = document.getElementById('tabelKKTP');
+
+        if (!URL_WEBAPP_KODE_KTP || URL_WEBAPP_KODE_KTP.includes('PASTE_URL')) {
+            alert('Harap isi URL_WEBAPP_KODE_KTP di dalam admin-asaj.html terlebih dahulu dengan URL deployment kode_ktp.gs.');
+            return;
+        }
+
+        if (!table) {
+            alert('Tabel KKTP tidak ditemukan di halaman ini.');
+            return;
+        }
+
+        const headerCells = Array.from(table.querySelectorAll('thead th'));
+        const bodyRows = Array.from(table.querySelectorAll('tbody tr'));
+        const headers = headerCells.map(th => th.innerText.trim());
+
+        const data = bodyRows
+            .map(tr => {
+                const cells = Array.from(tr.querySelectorAll('td'));
+                if (cells.length !== headers.length) return null;
+                const obj = {};
+                headers.forEach((h, i) => {
+                    obj[h] = cells[i] ? cells[i].innerText.trim() : '';
+                });
+                return obj;
+            })
+            .filter(Boolean);
+
+        if (data.length === 0) {
+            alert('Data tabel KKTP masih kosong. Silakan klik "Muat Ulang" terlebih dahulu.');
+            return;
+        }
+
+        const originalHTML = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin me-1"></i> Mengirim...`;
+
+        try {
+            const response = await fetch(URL_WEBAPP_KODE_KTP, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({
+                    action: 'kirim_ktp',
+                    headers: headers,
+                    data: data
+                })
+            });
+
+            const result = await response.json();
+            if (result.status === 'success') {
+                alert(result.message || `Berhasil mengirim ${data.length} data KTP ke sheet ktp_individu.`);
+            } else {
+                alert('Gagal: ' + (result.message || 'Terjadi kesalahan saat mengirim data KTP.'));
+            }
+        } catch (err) {
+            alert('Terjadi kesalahan koneksi saat mengirim KTP: ' + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalHTML;
+        }
     }
   
     async function muatKameraASAJ(){
